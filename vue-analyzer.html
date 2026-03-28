@@ -1,0 +1,2989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Vue App Analyzer</title>
+<style>
+* { box-sizing:border-box; margin:0; padding:0 }
+:root {
+  --bg:      #0d1117;
+  --surface: #161b22;
+  --card:    #1c2128;
+  --border:  #30363d;
+  --text:    #e6edf3;
+  --muted:   #8b949e;
+  --accent:  #58a6ff;
+}
+html,body { width:100%; height:100%; background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,sans-serif; font-size:13px; overflow:hidden }
+
+#app { display:flex; flex-direction:column; height:100vh }
+
+/* ── Header ──────────────────────────────────────── */
+#header {
+  display:flex; align-items:center; gap:7px; padding:5px 11px;
+  background:var(--surface); border-bottom:1px solid var(--border);
+  flex-shrink:0; flex-wrap:wrap; min-height:42px; z-index:10;
+}
+#header h1 { font-size:13px; font-weight:700; color:var(--accent); white-space:nowrap }
+.hbtn {
+  padding:3px 10px; border-radius:5px; font-size:12px; font-weight:600;
+  cursor:pointer; border:1px solid var(--border); background:var(--card);
+  color:var(--text); white-space:nowrap; line-height:1.6; transition:background .1s;
+}
+.hbtn:hover { background:#2d333b }
+.hbtn.accent { background:var(--accent); color:#000; border-color:var(--accent) }
+.hbtn.accent:hover { background:#79b8ff }
+.hbtn.warn { border-color:#f59e0b55; color:#f59e0b }
+.hbtn.warn:hover { background:#f59e0b18 }
+#file-input { display:none }
+#search {
+  flex:1; min-width:90px; max-width:170px; padding:3px 7px;
+  background:var(--card); border:1px solid var(--border);
+  border-radius:5px; color:var(--text); font-size:12px;
+}
+#search:focus { outline:1px solid var(--accent) }
+#meta { color:var(--muted); font-size:11px; white-space:nowrap }
+.vsep { width:1px; height:16px; background:var(--border); flex-shrink:0 }
+
+/* layout mode segmented control */
+.mode-group { display:flex; gap:0; border:1px solid var(--border); border-radius:5px; overflow:hidden }
+.mode-btn {
+  padding:3px 10px; font-size:11px; font-weight:600; cursor:pointer;
+  background:var(--card); color:var(--muted); border:none; border-right:1px solid var(--border);
+  transition:background .1s, color .1s; white-space:nowrap;
+}
+.mode-btn:last-child { border-right:none }
+.mode-btn:hover { background:#2d333b; color:var(--text) }
+.mode-btn.active { background:var(--accent); color:#000 }
+
+/* type toggle pills */
+.toggle-group { display:flex; gap:3px; flex-wrap:wrap }
+.tog { padding:2px 7px; border-radius:4px; font-size:11px; cursor:pointer;
+  font-weight:600; user-select:none; transition:opacity .15s, filter .15s }
+.tog.off { opacity:.22; filter:grayscale(1) }
+
+/* ── Body ────────────────────────────────────────── */
+#body { display:flex; flex:1; min-height:0 }
+
+/* ── Sidebar ─────────────────────────────────────── */
+#sidebar {
+  width:194px; min-width:194px; background:var(--surface);
+  border-right:1px solid var(--border);
+  display:flex; flex-direction:column; overflow:hidden; z-index:5;
+}
+.sb-sec { padding:8px 10px; border-bottom:1px solid var(--border); flex-shrink:0 }
+.sb-sec h3 { font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); margin-bottom:6px }
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:3px }
+.stat-cell { background:var(--card); border-radius:4px; padding:4px 6px }
+.stat-cell .v { font-size:17px; font-weight:700 }
+.stat-cell .l { font-size:10px; color:var(--muted); margin-top:1px }
+.leg-row { display:flex; align-items:center; gap:6px; padding:2px 4px;
+  border-radius:4px; cursor:pointer; transition:background .1s }
+.leg-row:hover { background:var(--card) }
+.leg-dot { width:8px; height:8px; border-radius:2px; flex-shrink:0 }
+.leg-name { flex:1; font-size:12px }
+.leg-cnt  { color:var(--muted); font-size:11px }
+.edge-legend { display:flex; flex-direction:column; gap:5px }
+.edge-row { display:flex; align-items:center; gap:7px; font-size:11px }
+.eline { width:24px; height:2px; flex-shrink:0 }
+
+
+/* scrollable lower sidebar */
+#sidebar-scroll { flex:1; overflow-y:auto; display:flex; flex-direction:column }
+
+/* orphan panel */
+.orphan-item { display:flex; align-items:flex-start; gap:6px; padding:4px 5px;
+  background:var(--card); border-radius:4px; margin-bottom:3px;
+  border-left:2px solid #f59e0b }
+.orphan-dot { width:7px; height:7px; border-radius:1px; flex-shrink:0; margin-top:3px }
+.orphan-info { flex:1; min-width:0 }
+.orphan-name { font-size:12px; color:var(--text); font-weight:600 }
+.orphan-path { font-size:10px; color:var(--muted); word-break:break-all; margin-top:1px }
+.orphan-zoom { font-size:10px; color:var(--accent); cursor:pointer; flex-shrink:0; margin-top:2px }
+.orphan-zoom:hover { text-decoration:underline }
+.orphan-badge {
+  display:inline-flex; align-items:center; justify-content:center;
+  background:#f59e0b; color:#000; border-radius:10px;
+  font-size:10px; font-weight:700; padding:0 6px; margin-left:5px; min-width:18px;
+}
+
+/* hidden panel */
+.hi-item { display:flex; align-items:center; gap:6px; padding:3px 5px;
+  background:var(--card); border-radius:4px; margin-bottom:2px; cursor:pointer }
+.hi-item:hover { background:#2d333b }
+.hi-dot { width:7px; height:7px; border-radius:1px; flex-shrink:0 }
+.hi-name { flex:1; font-size:11px; color:var(--muted) }
+.hi-link { font-size:10px; color:var(--accent) }
+
+/* ── Floating info panels ────────────────────────── */
+.fp {
+  position:absolute; z-index:250; min-width:230px; max-width:310px;
+  background:#0d1420ee; backdrop-filter:blur(10px);
+  border:1px solid var(--border); border-radius:8px;
+  box-shadow:0 8px 30px #000a; overflow:hidden; user-select:none;
+}
+.fp-head {
+  display:flex; align-items:center; gap:7px; padding:6px 10px;
+  cursor:grab; border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.fp-head:active { cursor:grabbing }
+.fp-title { font-size:12px; font-weight:700; flex:1; overflow:hidden;
+  text-overflow:ellipsis; white-space:nowrap }
+.fp-badge { font-size:9px; padding:1px 5px; border-radius:8px;
+  font-weight:700; color:#000; flex-shrink:0 }
+.fp-close { cursor:pointer; color:var(--muted); font-size:16px;
+  line-height:1; padding:1px 3px; flex-shrink:0 }
+.fp-close:hover { color:var(--text) }
+.fp-body { padding:9px 11px; overflow-y:auto; max-height:320px; font-size:11px }
+.fp-score { color:var(--muted); margin-bottom:7px }
+.fp-sec { margin-top:6px }
+.fp-stit { font-size:9px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--muted); font-weight:700; margin-bottom:3px }
+.fp-pill { display:inline-block; padding:1px 5px; background:var(--card);
+  border-radius:3px; font-size:10px; margin:1px 2px 1px 0; color:var(--text) }
+.fp-pill .ln { color:var(--muted); font-size:9px }
+
+/* right-corner info trigger glow */
+.info-corner-active { fill:#ffffff30 !important }
+
+/* ── Selection ───────────────────────────────────── */
+.node-selected > .sel-ring { display:block }
+.sel-ring { display:none; pointer-events:none }
+
+/* rubber-band selection rect */
+#rubber-band { display:none; fill:#58a6ff18; stroke:#58a6ff;
+  stroke-width:1; stroke-dasharray:4,3; pointer-events:none }
+
+/* ── Context menu ────────────────────────────────── */
+#ctx-menu {
+  position:fixed; z-index:500; display:none;
+  background:#1c2535; border:1px solid var(--border);
+  border-radius:7px; padding:4px 0; min-width:188px;
+  box-shadow:0 8px 28px #0009; overflow:hidden;
+}
+.ctx-item {
+  display:flex; align-items:center; gap:9px;
+  padding:7px 13px; font-size:12px; cursor:pointer;
+  color:var(--text); transition:background .1s;
+}
+.ctx-item:hover { background:#2d3748 }
+.ctx-item .ctx-icon { font-size:13px; width:16px; text-align:center; flex-shrink:0 }
+.ctx-item.danger { color:#f87171 }
+.ctx-item.danger:hover { background:#3b1f1f }
+.ctx-sep { height:1px; background:var(--border); margin:3px 0 }
+.ctx-label {
+  padding:4px 13px 2px; font-size:10px; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); font-weight:600;
+}
+
+/* ── Canvas ──────────────────────────────────────── */
+#canvas-wrap { flex:1; position:relative; overflow:hidden }
+
+#graph {
+  position:absolute; top:0; left:0;
+  width:calc(100% - 11px); height:calc(100% - 11px);
+  display:block; cursor:default;
+}
+#graph.panning { cursor:grabbing }
+/* background rect shows grab to signal panning is available */
+#bg-rect { cursor:grab }
+
+/* cluster backgrounds (for cluster mode) */
+.cluster-bg { rx:8; pointer-events:none }
+
+/* layer label */
+.lay-label { font-size:10px; fill:#8b949e66; font-weight:600;
+  text-transform:uppercase; letter-spacing:.07em; pointer-events:none }
+
+/* ── Scrollbars ──────────────────────────────────── */
+#h-track {
+  position:absolute; bottom:0; left:0; right:11px; height:11px;
+  background:var(--surface); border-top:1px solid var(--border); z-index:40;
+}
+#h-thumb { position:absolute; top:2px; height:7px;
+  background:#4b5563; border-radius:4px; cursor:pointer; min-width:22px }
+#h-thumb:hover,#h-thumb.drag { background:#6b7280 }
+
+#v-track {
+  position:absolute; top:0; right:0; bottom:11px; width:11px;
+  background:var(--surface); border-left:1px solid var(--border); z-index:40;
+}
+#v-thumb { position:absolute; left:2px; width:7px;
+  background:#4b5563; border-radius:4px; cursor:pointer; min-height:22px }
+#v-thumb:hover,#v-thumb.drag { background:#6b7280 }
+
+#sb-corner { position:absolute; right:0; bottom:0; width:11px; height:11px;
+  background:var(--surface); border-top:1px solid var(--border);
+  border-left:1px solid var(--border); z-index:40 }
+
+/* ── Tooltip ─────────────────────────────────────── */
+#tooltip {
+  position:fixed; z-index:300; pointer-events:none; display:none;
+  background:#0c111aee; backdrop-filter:blur(8px);
+  border:1px solid var(--border); border-radius:7px;
+  padding:9px 12px; min-width:205px; max-width:320px;
+  box-shadow:0 8px 28px #0009;
+}
+.tt-head { display:flex; align-items:baseline; gap:7px; margin-bottom:5px }
+.tt-name { font-weight:700; font-size:14px }
+.tt-badge { font-size:10px; padding:2px 6px; border-radius:10px; font-weight:700; color:#000 }
+.tt-path { color:var(--muted); font-size:10px; margin-bottom:6px; word-break:break-all }
+.tt-score { font-size:11px; color:var(--muted); margin-bottom:5px }
+.tt-sec { margin-top:5px }
+.tt-stit { font-size:10px; text-transform:uppercase; letter-spacing:.05em;
+  color:var(--muted); font-weight:600; margin-bottom:2px }
+.tt-pill { display:inline-block; padding:1px 5px; background:var(--card);
+  border-radius:3px; font-size:11px; margin:1px 2px 1px 0 }
+.tt-pill .ln { color:var(--muted); font-size:10px }
+
+/* ── Detail panel ────────────────────────────────── */
+#detail {
+  position:absolute; bottom:11px; left:0; right:11px; max-height:42%;
+  background:var(--surface); border-top:2px solid var(--accent);
+  transform:translateY(calc(100% + 12px)); transition:transform .2s ease;
+  display:flex; flex-direction:column; overflow:hidden; z-index:30;
+}
+#detail.open { transform:translateY(0) }
+#det-head { display:flex; align-items:center; gap:8px; padding:6px 12px;
+  border-bottom:1px solid var(--border); flex-shrink:0 }
+.dn { font-weight:700; font-size:14px }
+.dt { font-size:10px; padding:2px 7px; border-radius:10px; font-weight:700; color:#000 }
+.dp { color:var(--muted); font-size:11px; margin-left:2px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+#det-close { margin-left:auto; cursor:pointer; color:var(--muted);
+  font-size:18px; line-height:1; padding:2px 5px; flex-shrink:0 }
+#det-close:hover { color:var(--text) }
+#det-body { flex:1; overflow-y:auto; padding:8px 12px; display:flex; flex-wrap:wrap; gap:11px }
+.det-col { min-width:148px; flex:1 }
+.det-col h4 { font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.05em; color:var(--muted); margin-bottom:4px }
+.det-list { list-style:none }
+.det-list li { padding:3px 6px; background:var(--card); border-radius:4px;
+  margin-bottom:2px; font-size:12px; display:flex; justify-content:space-between; gap:7px }
+.det-list li .ln { color:var(--text) }
+.det-list li .lm { color:var(--muted); font-size:10px; flex-shrink:0 }
+.det-none { color:var(--muted); font-style:italic; font-size:11px }
+.det-edge { padding:3px 7px; background:var(--card); border-radius:4px;
+  margin-bottom:2px; font-size:12px }
+.det-etype { font-size:10px; padding:1px 5px; border-radius:3px;
+  margin-right:4px; font-weight:700; color:#000 }
+
+/* ── Empty ───────────────────────────────────────── */
+#empty { position:absolute; inset:0; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:10px; pointer-events:none; z-index:1 }
+#empty h2 { font-size:20px; color:var(--muted) }
+#empty p  { color:var(--muted) }
+code { background:var(--card); padding:2px 6px; border-radius:4px; font-size:12px }
+
+/* ── Help dropdown ───────────────────────────────── */
+#help-wrap { position:relative; flex-shrink:0 }
+#help-panel {
+  display:none; position:absolute; top:calc(100% + 6px); right:0;
+  width:370px; background:#1c2535; border:1px solid var(--border);
+  border-radius:8px; z-index:800; box-shadow:0 12px 36px #000c; overflow:hidden;
+}
+#help-panel.open { display:block }
+#help-panel-head {
+  font-size:12px; font-weight:700; color:var(--accent);
+  padding:9px 14px 8px; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+#help-panel-head span { cursor:pointer; color:var(--muted); font-size:16px }
+#help-panel-head span:hover { color:var(--text) }
+.help-sec { padding:8px 14px; border-bottom:1px solid var(--border) }
+.help-sec:last-child { border-bottom:none }
+.help-sec h4 { font-size:10px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--muted); margin-bottom:6px }
+.help-row { display:flex; align-items:flex-start; gap:10px;
+  margin-bottom:5px; font-size:12px }
+.help-row:last-child { margin-bottom:0 }
+.hkeys { min-width:148px; display:flex; gap:3px; flex-wrap:wrap; flex-shrink:0 }
+.hk { display:inline-block; background:var(--card); border:1px solid var(--border);
+  border-radius:4px; padding:1px 6px; font-size:10px; font-family:monospace;
+  color:var(--text); white-space:nowrap }
+.hdesc { color:var(--muted); font-size:11px; line-height:1.45 }
+
+/* ── Rating modal ────────────────────────────────── */
+#rate-overlay {
+  display:none; position:fixed; inset:0; z-index:600;
+  background:#000000aa; backdrop-filter:blur(3px);
+  align-items:center; justify-content:center;
+}
+#rate-overlay.open { display:flex }
+#rate-modal {
+  background:#161b22; border:1px solid var(--border);
+  border-radius:10px; width:min(860px,95vw); max-height:88vh;
+  display:flex; flex-direction:column;
+  box-shadow:0 24px 60px #000c;
+  overflow:hidden;
+}
+#rate-modal-head {
+  display:flex; align-items:center; gap:10px; padding:12px 16px;
+  border-bottom:1px solid var(--border); flex-shrink:0;
+}
+#rate-modal-head h2 { font-size:14px; font-weight:700; flex:1 }
+#rate-modal-head .rapp-name { color:var(--accent); font-size:13px }
+#rate-close { cursor:pointer; color:var(--muted); font-size:20px;
+  line-height:1; padding:2px 5px }
+#rate-close:hover { color:var(--text) }
+#rate-modal-body { flex:1; overflow-y:auto; padding:16px }
+
+/* score cards grid */
+#score-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr));
+  gap:10px; margin-bottom:16px;
+}
+.score-card {
+  background:var(--card); border-radius:7px; padding:12px 14px;
+  border:1px solid var(--border); position:relative; overflow:hidden;
+}
+.score-card-bar {
+  position:absolute; bottom:0; left:0; height:3px;
+  border-radius:0 0 0 7px; transition:width .6s ease;
+}
+.score-card-label { font-size:11px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.05em; color:var(--muted); margin-bottom:6px }
+.score-card-row { display:flex; align-items:baseline; gap:8px; margin-bottom:8px }
+.score-card-num { font-size:32px; font-weight:800; line-height:1 }
+.score-card-denom { font-size:14px; color:var(--muted) }
+.score-card-grade { font-size:16px; font-weight:800; margin-left:auto }
+.score-card-summary { font-size:11px; color:var(--muted); line-height:1.55 }
+
+/* overall banner */
+#rate-overall {
+  display:flex; align-items:center; gap:16px; padding:14px 16px;
+  background:#0d1117; border-radius:8px; margin-bottom:16px;
+  border:1px solid var(--border);
+}
+#rate-overall-score { font-size:52px; font-weight:900; line-height:1 }
+#rate-overall-right { flex:1 }
+#rate-overall-label { font-size:11px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.05em; color:var(--muted); margin-bottom:4px }
+#rate-overall-verdict { font-size:15px; font-weight:700; margin-bottom:5px }
+#rate-overall-detail { font-size:12px; color:var(--muted); line-height:1.6 }
+
+/* narrative section */
+#rate-narrative { font-size:12px; color:#c9d1d9; line-height:1.75;
+  background:var(--card); border-radius:7px; padding:13px 15px;
+  border:1px solid var(--border); white-space:pre-wrap; min-height:40px }
+#rate-narrative .streaming-cursor {
+  display:inline-block; width:2px; height:13px;
+  background:var(--accent); animation:blink .7s step-end infinite;
+  vertical-align:middle; margin-left:2px;
+}
+@keyframes blink { 50% { opacity:0 } }
+
+/* loading state */
+#rate-loading { display:flex; flex-direction:column; align-items:center;
+  justify-content:center; gap:14px; padding:48px 0; color:var(--muted) }
+.rate-spinner { width:32px; height:32px; border:3px solid var(--border);
+  border-top-color:var(--accent); border-radius:50%;
+  animation:spin .8s linear infinite }
+@keyframes spin { to { transform:rotate(360deg) } }
+
+::-webkit-scrollbar { width:4px; height:4px }
+::-webkit-scrollbar-track { background:transparent }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="header">
+    <h1>⚡ Vue Analyzer</h1>
+    <label class="hbtn accent" for="file-input">Load JSON</label>
+    <input type="file" id="file-input" accept=".json">
+    <div class="vsep"></div>
+
+    <!-- Layout mode selector -->
+    <div class="mode-group">
+      <button class="mode-btn active" data-mode="hierarchy" title="Type-based columns — best for seeing overall app structure">⊟ Hierarchy</button>
+      <button class="mode-btn"        data-mode="flow"      title="Actual dependency depth — best for tracing data flow">⤵ Flow</button>
+      <button class="mode-btn"        data-mode="cluster"   title="Type clusters grouped spatially — best for inventory">⬡ Cluster</button>
+    </div>
+    <div class="vsep"></div>
+
+    <button class="hbtn" id="btn-relayout">⟲ Re-layout</button>
+    <button class="hbtn" id="btn-fit">⊡ Fit</button>
+    <button class="hbtn warn" id="btn-showall" style="display:none">Show hidden (0)</button>
+    <div class="vsep"></div>
+    <button class="hbtn" id="btn-save-pres" title="Save current layout, positions, and hidden state to a file">💾 Save pres.</button>
+    <label  class="hbtn" for="pres-input"   title="Load a previously saved presentation file">📂 Load pres.</label>
+    <input type="file" id="pres-input" accept=".json" style="display:none">
+    <div class="vsep"></div>
+    <input type="text" id="search" placeholder="Search…">
+    <div class="vsep"></div>
+    <div class="toggle-group" id="type-toggles"></div>
+    <span id="meta"></span>
+    <div class="vsep"></div>
+    <button class="hbtn" id="btn-rate" title="Quality assessment of this codebase" style="border-color:#a78bfa55;color:#a78bfa">⭐ Rate app</button>
+    <div class="vsep"></div>
+    <div id="help-wrap">
+      <button class="hbtn" id="btn-help" title="Keyboard shortcuts and usage guide">? Help</button>
+      <div id="help-panel">
+        <div id="help-panel-head">Vue App Analyzer — Quick Reference <span id="help-close">✕</span></div>
+
+        <div class="help-sec">
+          <h4>Canvas Navigation</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">drag bg</span></div><div class="hdesc">Pan the canvas</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">scroll wheel</span></div><div class="hdesc">Zoom in / out toward cursor</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">↑</span><span class="hk">↓</span><span class="hk">←</span><span class="hk">→</span></div><div class="hdesc">Nudge viewport 55px</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">+</span> <span class="hk">−</span></div><div class="hdesc">Zoom in / out centered on canvas</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">F</span></div><div class="hdesc">Fit all visible nodes to screen</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">0</span> / <span class="hk">Home</span></div><div class="hdesc">Reset zoom and position to 1:1</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">dbl-click bg</span></div><div class="hdesc">Reset zoom and position to 1:1</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Selecting Nodes</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">shift + title center</span></div><div class="hdesc">Toggle node in / out of selection (no drag)</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">shift + drag bg</span></div><div class="hdesc">Draw rubber-band box — selects all nodes inside</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">click bg</span></div><div class="hdesc">Clear selection</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">Esc</span></div><div class="hdesc">Clear selection (also closes panels)</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Node Card Zones</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">× (top-left)</span></div><div class="hdesc">Hide this node</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">title bar center</span></div><div class="hdesc">Click — open/close detail panel &nbsp;·&nbsp; Drag — move node (or whole selection)</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">ℹ (top-right)</span></div><div class="hdesc">Open / close floating info panel for this node</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">right-click card</span></div><div class="hdesc">Context menu: hide, isolate, show connections, hide type</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Floating Info Panels</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">ℹ corner click</span></div><div class="hdesc">Pin a panel for that node — multiple can be open simultaneously</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">drag panel header</span></div><div class="hdesc">Move panel anywhere on screen</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">click panel</span></div><div class="hdesc">Bring panel to front</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">✕ on panel</span></div><div class="hdesc">Close that panel</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Layout Modes</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">⊟ Hierarchy</span></div><div class="hdesc">Type-based columns — best for overall structure</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">⤵ Flow</span></div><div class="hdesc">Actual import depth via BFS — best for tracing data flow</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">⬡ Cluster</span></div><div class="hdesc">Type groups in a spatial grid — best for inventory</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">⟲ Re-layout</span></div><div class="hdesc">Snap all nodes back to current layout algorithm</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Presentations</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">💾 Save pres.</span></div><div class="hdesc">Save layout, positions, hidden state, and viewport to a named file</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">📂 Load pres.</span></div><div class="hdesc">Restore a saved presentation (requires JSON already loaded)</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Sidebar Panels</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">Orphaned files</span></div><div class="hdesc">Files nothing imports — click <em>zoom</em> to locate them; safe to delete</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">Hidden</span></div><div class="hdesc">Click any entry to restore; <em>Show hidden</em> button restores all</div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">Type toggles</span></div><div class="hdesc">Click a type pill to hide/show that entire category</div></div>
+        </div>
+
+        <div class="help-sec">
+          <h4>Scanning</h4>
+          <div class="help-row"><div class="hkeys"><span class="hk">node scan-vue-app.mjs</span></div><div class="hdesc">Run from project root — produces <code>vue-analysis.json</code></div></div>
+          <div class="help-row"><div class="hkeys"><span class="hk">⭐ Rate app</span></div><div class="hdesc">Local quality assessment across 12 dimensions — no internet required</div></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="body">
+    <div id="sidebar">
+      <div class="sb-sec">
+        <h3>Overview</h3>
+        <div class="stat-grid" id="stat-grid">
+          <div class="stat-cell" style="grid-column:1/-1;color:var(--muted);font-size:11px;padding:9px 0;text-align:center">
+            Load a JSON file to begin
+          </div>
+        </div>
+      </div>
+      <div class="sb-sec">
+        <h3>Node Types</h3>
+        <div id="legend-nodes"></div>
+      </div>
+      <div class="sb-sec">
+        <h3>Edge Types</h3>
+        <div class="edge-legend">
+          <div class="edge-row"><div class="eline" style="background:#6b7280"></div>import</div>
+          <div class="edge-row"><div class="eline" style="background:repeating-linear-gradient(to right,#3b82f6 0 3px,transparent 3px 6px)"></div>template</div>
+          <div class="edge-row"><div class="eline" style="background:#f59e0b"></div>composable</div>
+          <div class="edge-row"><div class="eline" style="background:repeating-linear-gradient(to right,#a78bfa 0 7px,transparent 7px 12px)"></div>subscription</div>
+        </div>
+      </div>
+      <!-- scrollable section: orphans + hidden -->
+      <div id="sidebar-scroll">
+        <!-- Orphan panel -->
+        <div class="sb-sec" id="orphan-sec" style="display:none">
+          <h3>
+            Orphaned files
+            <span class="orphan-badge" id="orphan-count">0</span>
+          </h3>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:7px;line-height:1.5">
+            Nothing imports these. Safe to delete if unused.
+          </div>
+          <div id="orphan-items"></div>
+        </div>
+
+        <!-- Hidden panel -->
+        <div class="sb-sec" id="hidden-sec" style="display:none">
+          <h3>Hidden (<span id="hidden-count">0</span>)</h3>
+          <div id="hidden-items"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="canvas-wrap">
+      <svg id="graph">
+        <defs id="svg-defs"></defs>
+        <g id="vp">
+          <rect id="bg-rect" fill="transparent"></rect>
+          <g id="decor-g"></g>
+          <g id="edges-g"></g>
+          <g id="nodes-g"></g>
+          <rect id="rubber-band"></rect>
+        </g>
+      </svg>
+
+      <div id="h-track"><div id="h-thumb"></div></div>
+      <div id="v-track"><div id="v-thumb"></div></div>
+      <div id="sb-corner"></div>
+
+      <div id="empty">
+        <h2>No data loaded</h2>
+        <p>Run <code>node scan-vue-app.mjs</code> then click <strong>Load JSON</strong></p>
+      </div>
+
+      <div id="detail">
+        <div id="det-head">
+          <span class="dn" id="dp-name"></span>
+          <span class="dt" id="dp-type"></span>
+          <span class="dp" id="dp-path"></span>
+          <span id="det-close">✕</span>
+        </div>
+        <div id="det-body"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="tooltip"></div>
+
+<!-- Rating modal -->
+<div id="rate-overlay">
+  <div id="rate-modal">
+    <div id="rate-modal-head">
+      <h2>⭐ App Quality Assessment</h2>
+      <span class="rapp-name" id="rate-app-name"></span>
+      <span id="rate-close">✕</span>
+    </div>
+    <div id="rate-modal-body">
+      <div id="rate-loading">
+        <div class="rate-spinner"></div>
+        <div id="rate-loading-msg">Analysing codebase structure…</div>
+      </div>
+      <div id="rate-results" style="display:none">
+        <div id="rate-overall">
+          <div id="rate-overall-score">—</div>
+          <div id="rate-overall-right">
+            <div id="rate-overall-label">Overall score</div>
+            <div id="rate-overall-verdict"></div>
+            <div id="rate-overall-detail"></div>
+          </div>
+        </div>
+        <div id="score-grid"></div>
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;
+          letter-spacing:.06em;color:var(--muted);margin-bottom:8px">Analysis</div>
+        <div id="rate-narrative"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Right-click context menu -->
+<div id="ctx-menu">
+  <div class="ctx-label" id="ctx-title">Node</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" id="ctx-hide">        <span class="ctx-icon">👁</span>  Hide this node</div>
+  <div class="ctx-item" id="ctx-hide-type">   <span class="ctx-icon">⊡</span>  Hide all of this type</div>
+  <div class="ctx-item" id="ctx-isolate">     <span class="ctx-icon">◎</span>  Isolate (show only connections)</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" id="ctx-show-conn">   <span class="ctx-icon">↗</span>  Show hidden connected nodes</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item danger" id="ctx-hide-all-type"><span class="ctx-icon">✕</span>  Hide all <span id="ctx-type-name">—</span></div>
+</div>
+
+<script>
+'use strict'
+
+// ═══════════════════════════════════════════════════
+// CARD GEOMETRY
+// ═══════════════════════════════════════════════════
+
+const NW = 160, NH = 72, HH = 24, FOLD = 14
+
+// Gaps
+const HIER_HGAP   = 180   // horizontal gap between hierarchy columns
+const HIER_VGAP   = 16    // vertical gap between cards in same column
+const FLOW_HGAP   = 180
+const FLOW_VGAP   = 18
+const CLUSTER_GAP = 60    // gap between cluster groups
+const CLUSTER_PAD = 22    // padding inside a cluster box
+const CLUSTER_VGAP= 14
+const CLUSTER_HGAP= 20
+const CLUSTER_COLS= 2     // cards per row inside a cluster
+
+// ═══════════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════════
+
+const TYPE_LAYER = {
+  main:0, router:0,
+  layout:1, view:2, component:3,
+  composable:4, store:4,
+  service:5, other:5,
+}
+
+const LAYER_NAMES = {
+  0:'main / router', 1:'layout', 2:'views',
+  3:'components',    4:'composables', 5:'services',
+}
+
+// Cluster grid arrangement [row, col] — 3 cols × 2 rows
+const CLUSTER_POS = {
+  main:       [0,0], router:      [0,0],
+  layout:     [0,1],
+  view:       [0,2],
+  component:  [1,0],
+  composable: [1,1], store: [1,1],
+  service:    [1,2], other: [1,2],
+}
+
+const NODE_COLORS = {
+  view:'#3b82f6', component:'#60a5fa', composable:'#a78bfa',
+  service:'#34d399', store:'#fbbf24', router:'#94a3b8',
+  layout:'#22d3ee', main:'#94a3b8', other:'#6b7280',
+}
+
+const EDGE_META = {
+  'import':           { color:'#6b7280', dash:'none', w:1.2 },
+  'template-usage':   { color:'#3b82f6', dash:'3,5',  w:1.4 },
+  'composable-usage': { color:'#f59e0b', dash:'none', w:1.5 },
+  'subscription':     { color:'#a78bfa', dash:'8,5',  w:2.2 },
+}
+
+// Entry point types — not considered orphans even if nothing imports them
+const ENTRY_TYPES = new Set(['main', 'router'])
+
+// ═══════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════
+
+let DATA       = null
+let SIM_NODES  = []
+let SIM_EDGES  = []
+let layoutMode = 'hierarchy'   // 'hierarchy' | 'flow' | 'cluster'
+
+const hiddenIndiv  = new Set()
+const visibleTypes = new Set(Object.keys(NODE_COLORS))
+
+// Viewport
+let vpX = 0, vpY = 0, vpS = 1
+
+// Interaction state
+let panning  = false, panSX = 0, panSY = 0
+let dragNode = null, dragOX = 0, dragOY = 0
+
+// Multi-node drag: [{node, offX, offY}]
+let dragGroup = []
+
+// Rubber-band selection
+let rbActive = false, rbStartGX = 0, rbStartGY = 0
+
+// Scrollbar drag state: { axis, startMouse, startFrac }
+let sbDrag = null
+
+// Selected nodes (Set of node IDs)
+const selectedNodes = new Set()
+
+// Floating info panels (Map of nodeId → DOM element)
+const floatingPanels = new Map()
+
+const SB = 11   // scrollbar thickness
+
+// ═══════════════════════════════════════════════════
+// SVG UTILS
+// ═══════════════════════════════════════════════════
+
+const NS    = 'http://www.w3.org/2000/svg'
+const svgEl = (tag, a={}) => {
+  const e = document.createElementNS(NS, tag)
+  for (const [k,v] of Object.entries(a)) e.setAttribute(k, v)
+  return e
+}
+
+const pCard = () => `M 0,0 L ${NW-FOLD},0 L ${NW},${FOLD} L ${NW},${NH} L 0,${NH} Z`
+const pFold = () => `M ${NW-FOLD},0 L ${NW-FOLD},${FOLD} L ${NW},${FOLD} Z`
+const pHdrL = () => `M 0,0 L ${NW-FOLD},0 L ${NW-FOLD},${HH} L 0,${HH} Z`
+const pHdrR = () => `M ${NW-FOLD},${FOLD} L ${NW},${FOLD} L ${NW},${HH} L ${NW-FOLD},${HH} Z`
+
+// ═══════════════════════════════════════════════════
+// DEFS
+// ═══════════════════════════════════════════════════
+
+function setupDefs() {
+  const defs = document.getElementById('svg-defs')
+  defs.innerHTML = ''
+  for (const [type, m] of Object.entries(EDGE_META)) {
+    const mk = svgEl('marker', {
+      id:`arr-${type}`, markerWidth:8, markerHeight:8,
+      refX:7, refY:3, orient:'auto', markerUnits:'strokeWidth',
+    })
+    mk.appendChild(svgEl('path', { d:'M0,0 L0,6 L8,3 Z', fill:m.color, opacity:'0.85' }))
+    defs.appendChild(mk)
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// VIEWPORT
+// ═══════════════════════════════════════════════════
+
+function setVP() {
+  document.getElementById('vp').setAttribute(
+    'transform', `translate(${vpX},${vpY}) scale(${vpS})`)
+  updateScrollbars()
+  repositionFloatingPanels()
+}
+
+function repositionFloatingPanels() {
+  if (!floatingPanels.size) return
+  const wrap = document.getElementById('canvas-wrap')
+  for (const [id, fp] of floatingPanels) {
+    const sn = SIM_NODES.find(n=>n.id===id)
+    if (!sn) continue
+    const panelW = fp.offsetWidth  || 258
+    const panelH = fp.offsetHeight || 260
+    let px = sn.x * vpS + vpX + NW * vpS + 8
+    let py = sn.y * vpS + vpY - 4
+    if (px + panelW > wrap.clientWidth  - 14) px = sn.x * vpS + vpX - panelW - 8
+    if (py + panelH > wrap.clientHeight - 14) py = wrap.clientHeight - panelH - 14
+    fp.style.left = Math.max(4, px) + 'px'
+    fp.style.top  = Math.max(4, py) + 'px'
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// CONTENT BOUNDS
+// ═══════════════════════════════════════════════════
+
+function contentBounds() {
+  const active = SIM_NODES.filter(n =>
+    visibleTypes.has(n.type) && !hiddenIndiv.has(n.id))
+  if (!active.length) return null
+  const PAD = 55
+  return {
+    minX: Math.min(...active.map(n => n.x)) - PAD,
+    maxX: Math.max(...active.map(n => n.x + NW)) + PAD,
+    minY: Math.min(...active.map(n => n.y)) - PAD,
+    maxY: Math.max(...active.map(n => n.y + NH)) + PAD,
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// SCROLLBARS  (clean fraction-based implementation)
+// ═══════════════════════════════════════════════════
+
+function currentScrollFrac(axis) {
+  const b = contentBounds(); if (!b) return 0
+  const wrap = document.getElementById('canvas-wrap')
+  if (axis === 'h') {
+    const W  = wrap.clientWidth - SB
+    const vW = W / vpS, cW = b.maxX - b.minX
+    const scrolled = (-vpX / vpS) - b.minX
+    return Math.max(0, Math.min(1, scrolled / Math.max(1, cW - vW)))
+  } else {
+    const H  = wrap.clientHeight - SB
+    const vH = H / vpS, cH = b.maxY - b.minY
+    const scrolled = (-vpY / vpS) - b.minY
+    return Math.max(0, Math.min(1, scrolled / Math.max(1, cH - vH)))
+  }
+}
+
+function scrollToFrac(axis, frac) {
+  const b = contentBounds(); if (!b) return
+  const wrap = document.getElementById('canvas-wrap')
+  frac = Math.max(0, Math.min(1, frac))
+  if (axis === 'h') {
+    const W  = wrap.clientWidth - SB
+    const vW = W / vpS, cW = b.maxX - b.minX
+    vpX = -(b.minX + frac * Math.max(0, cW - vW)) * vpS
+  } else {
+    const H  = wrap.clientHeight - SB
+    const vH = H / vpS, cH = b.maxY - b.minY
+    vpY = -(b.minY + frac * Math.max(0, cH - vH)) * vpS
+  }
+  setVP()
+}
+
+function updateScrollbars() {
+  const b = contentBounds(); if (!b) return
+  const wrap = document.getElementById('canvas-wrap')
+  const W = wrap.clientWidth - SB, H = wrap.clientHeight - SB
+
+  // Horizontal
+  const hTrack = document.getElementById('h-track')
+  const hThumb = document.getElementById('h-thumb')
+  const tW = hTrack.offsetWidth
+  const cW = b.maxX - b.minX, vW = W / vpS
+  if (cW <= vW) {
+    hThumb.style.display = 'none'
+  } else {
+    hThumb.style.display = 'block'
+    const tw  = Math.max(22, (vW / cW) * tW)
+    const pos = currentScrollFrac('h') * (tW - tw)
+    hThumb.style.width = tw + 'px'
+    hThumb.style.left  = Math.max(0, Math.min(tW - tw, pos)) + 'px'
+  }
+
+  // Vertical
+  const vTrack = document.getElementById('v-track')
+  const vThumb = document.getElementById('v-thumb')
+  const tH = vTrack.offsetHeight
+  const cH = b.maxY - b.minY, vH = H / vpS
+  if (cH <= vH) {
+    vThumb.style.display = 'none'
+  } else {
+    vThumb.style.display = 'block'
+    const th  = Math.max(22, (vH / cH) * tH)
+    const pos = currentScrollFrac('v') * (tH - th)
+    vThumb.style.height = th + 'px'
+    vThumb.style.top    = Math.max(0, Math.min(tH - th, pos)) + 'px'
+  }
+}
+
+// Thumb mousedown
+document.getElementById('h-thumb').addEventListener('mousedown', e => {
+  e.stopPropagation()
+  sbDrag = { axis:'h', startMouse:e.clientX, startFrac:currentScrollFrac('h') }
+  document.getElementById('h-thumb').classList.add('drag')
+})
+document.getElementById('v-thumb').addEventListener('mousedown', e => {
+  e.stopPropagation()
+  sbDrag = { axis:'v', startMouse:e.clientY, startFrac:currentScrollFrac('v') }
+  document.getElementById('v-thumb').classList.add('drag')
+})
+
+// Track click-to-jump
+document.getElementById('h-track').addEventListener('mousedown', e => {
+  if (e.target.id !== 'h-track') return
+  const tW   = e.currentTarget.offsetWidth
+  const thumb = document.getElementById('h-thumb')
+  const tw    = thumb.offsetWidth
+  scrollToFrac('h', (e.offsetX - tw/2) / Math.max(1, tW - tw))
+})
+document.getElementById('v-track').addEventListener('mousedown', e => {
+  if (e.target.id !== 'v-track') return
+  const tH   = e.currentTarget.offsetHeight
+  const thumb = document.getElementById('v-thumb')
+  const th    = thumb.offsetHeight
+  scrollToFrac('v', (e.offsetY - th/2) / Math.max(1, tH - th))
+})
+
+// ═══════════════════════════════════════════════════
+// LAYOUT MODE HELPERS
+// ═══════════════════════════════════════════════════
+
+function activeNodes() {
+  return SIM_NODES.filter(n => visibleTypes.has(n.type) && !hiddenIndiv.has(n.id))
+}
+
+function canvasSize() {
+  const w = document.getElementById('canvas-wrap')
+  return { W: w.clientWidth - SB, H: w.clientHeight - SB }
+}
+
+// ═══════════════════════════════════════════════════
+// LAYOUT 1 — HIERARCHY (improved)
+//   Type-based columns, highest score at top,
+//   columns spaced to fill canvas width.
+// ═══════════════════════════════════════════════════
+
+function layoutHierarchy() {
+  const { W, H } = canvasSize()
+  const nodes = activeNodes()
+
+  // Group by layer
+  const layers = new Map()
+  for (const n of nodes) {
+    const l = TYPE_LAYER[n.type] ?? 5
+    if (!layers.has(l)) layers.set(l, [])
+    layers.get(l).push(n)
+  }
+  const lks = [...layers.keys()].sort((a,b) => a-b)
+  if (!lks.length) return
+
+  for (const col of layers.values())
+    col.sort((a,b) => (b.data.reactivityScore??0) - (a.data.reactivityScore??0))
+
+  // Compute each column's height
+  const colHeight = lk => {
+    const n = layers.get(lk).length
+    return n * NH + (n-1) * HIER_VGAP
+  }
+  const maxColH = Math.max(...lks.map(colHeight))
+
+  // Try to fit columns within canvas width; fall back to fixed stride
+  const minStride = NW + HIER_HGAP
+  const naturalW  = (lks.length - 1) * minStride + NW
+  const stride    = naturalW < W * 0.9
+    ? Math.min(minStride + (W * 0.9 - naturalW) / Math.max(1, lks.length - 1), NW + 280)
+    : minStride
+
+  const totalW = (lks.length-1) * stride + NW
+  let colX = Math.max(40, (W - totalW) / 2)
+
+  for (const lk of lks) {
+    const col    = layers.get(lk)
+    const totH   = col.length * NH + (col.length-1) * HIER_VGAP
+    let   rowY   = Math.max(50, (H - totH) / 2)
+    for (const n of col) { n.x = colX; n.y = rowY; rowY += NH + HIER_VGAP }
+    colX += stride
+  }
+
+  // Decor: lane backgrounds + column labels
+  drawHierarchyDecor(layers, lks, stride, W, H)
+}
+
+function drawHierarchyDecor(layers, lks, stride, W, H) {
+  const g = document.getElementById('decor-g')
+  g.innerHTML = ''
+
+  const totalW = (lks.length-1) * stride + NW
+  let colX = Math.max(40, (W - totalW) / 2)
+
+  for (const lk of lks) {
+    const col   = layers.get(lk)
+    const totH  = col.length * NH + (col.length-1) * HIER_VGAP
+    const topY  = Math.max(50, (H - totH) / 2)
+
+    g.appendChild(svgEl('rect', {
+      x:colX-14, y:0, width:NW+28, height:H,
+      fill:'#ffffff025', rx:6, 'pointer-events':'none',
+    }))
+    const t = svgEl('text', {
+      x:colX+NW/2, y:topY-14, 'text-anchor':'middle', class:'lay-label',
+    })
+    t.textContent = LAYER_NAMES[lk] ?? `layer ${lk}`
+    g.appendChild(t)
+    colX += stride
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// LAYOUT 2 — FLOW (actual dependency depth via BFS)
+//   Entry points in col 0, then each node placed
+//   at depth = max(parent depths) + 1.
+//   Shows real import/usage flow, not type assumptions.
+// ═══════════════════════════════════════════════════
+
+function layoutFlow() {
+  const { W, H } = canvasSize()
+  const nodes  = activeNodes()
+  const idSet  = new Set(nodes.map(n => n.id))
+  const visEdges = SIM_EDGES.filter(e => idSet.has(e.source) && idSet.has(e.target))
+
+  // Build in-degree and adjacency
+  const children = new Map(nodes.map(n => [n.id, []]))
+  const indegree  = new Map(nodes.map(n => [n.id, 0]))
+  for (const e of visEdges) {
+    children.get(e.source)?.push(e.target)
+    indegree.set(e.target, (indegree.get(e.target)||0) + 1)
+  }
+
+  // Assign depth: BFS from nodes with no incoming edges
+  const depth = new Map()
+  const queue = []
+  for (const n of nodes) {
+    if ((indegree.get(n.id)||0) === 0) { depth.set(n.id, 0); queue.push(n.id) }
+  }
+  // BFS
+  let qi = 0
+  while (qi < queue.length) {
+    const id = queue[qi++]
+    const d  = depth.get(id)
+    for (const childId of (children.get(id)||[])) {
+      if (!depth.has(childId) || depth.get(childId) < d + 1) {
+        depth.set(childId, d + 1)
+        queue.push(childId)
+      }
+    }
+  }
+  // Any still unvisited (cycles): assign depth based on TYPE_LAYER as fallback
+  for (const n of nodes) {
+    if (!depth.has(n.id)) depth.set(n.id, TYPE_LAYER[n.type] ?? 5)
+  }
+
+  // Group by depth
+  const depthCols = new Map()
+  for (const n of nodes) {
+    const d = depth.get(n.id) ?? 0
+    if (!depthCols.has(d)) depthCols.set(d, [])
+    depthCols.get(d).push(n)
+  }
+  const dks = [...depthCols.keys()].sort((a,b)=>a-b)
+
+  // Sort within each depth: by number of out-edges desc (most connected first)
+  const outCount = new Map(nodes.map(n => [n.id, 0]))
+  for (const e of visEdges) outCount.set(e.source, (outCount.get(e.source)||0)+1)
+  for (const col of depthCols.values())
+    col.sort((a,b) => (outCount.get(b.id)||0) - (outCount.get(a.id)||0))
+
+  // Place columns
+  const minStride = NW + FLOW_HGAP
+  const totalW    = (dks.length-1)*minStride + NW
+  let colX = Math.max(40, (W - totalW) / 2)
+
+  for (const dk of dks) {
+    const col  = depthCols.get(dk)
+    const totH = col.length * NH + (col.length-1) * FLOW_VGAP
+    let rowY   = Math.max(50, (H - totH) / 2)
+    for (const n of col) { n.x = colX; n.y = rowY; rowY += NH + FLOW_VGAP }
+    colX += minStride
+  }
+
+  // Decor: depth labels
+  drawFlowDecor(depthCols, dks, minStride, W, H)
+}
+
+function drawFlowDecor(depthCols, dks, stride, W, H) {
+  const g = document.getElementById('decor-g')
+  g.innerHTML = ''
+  const totalW = (dks.length-1)*stride + NW
+  let colX = Math.max(40, (W - totalW) / 2)
+  for (const dk of dks) {
+    const col  = depthCols.get(dk)
+    const totH = col.length * NH + (col.length-1) * FLOW_VGAP
+    const topY = Math.max(50, (H - totH) / 2)
+    g.appendChild(svgEl('rect', {
+      x:colX-14, y:0, width:NW+28, height:H,
+      fill:'#ffffff025', rx:6, 'pointer-events':'none',
+    }))
+    const t = svgEl('text', {
+      x:colX+NW/2, y:topY-14, 'text-anchor':'middle', class:'lay-label',
+    })
+    t.textContent = dk === 0 ? 'entry points' : `depth ${dk}`
+    g.appendChild(t)
+    colX += stride
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// LAYOUT 3 — CLUSTER (type groups in a 3×2 grid)
+//   Each file type gets its own rectangular zone.
+//   Nodes inside each zone are arranged in a mini-grid.
+// ═══════════════════════════════════════════════════
+
+function layoutCluster() {
+  const { W, H } = canvasSize()
+  const nodes = activeNodes()
+
+  // Group by cluster key (merge same-cell types)
+  const clusterKey = t => {
+    const p = CLUSTER_POS[t]
+    return p ? `${p[0]},${p[1]}` : '1,2'
+  }
+  const clusters = new Map()
+  for (const n of nodes) {
+    const k = clusterKey(n.type)
+    if (!clusters.has(k)) clusters.set(k, { nodes:[], row:0, col:0 })
+    clusters.get(k).nodes.push(n)
+    const p = CLUSTER_POS[n.type] || [1,2]
+    clusters.get(k).row = p[0]; clusters.get(k).col = p[1]
+  }
+  if (!clusters.size) return
+
+  // Sort nodes within each cluster by score
+  for (const c of clusters.values())
+    c.nodes.sort((a,b) => (b.data.reactivityScore??0)-(a.data.reactivityScore??0))
+
+  // Compute cluster box dimensions
+  for (const c of clusters.values()) {
+    const rows = Math.ceil(c.nodes.length / CLUSTER_COLS)
+    const cols = Math.min(c.nodes.length, CLUSTER_COLS)
+    c.boxW = CLUSTER_PAD*2 + cols*(NW) + (cols-1)*CLUSTER_HGAP
+    c.boxH = CLUSTER_PAD*2 + 22 + rows*(NH) + (rows-1)*CLUSTER_VGAP
+  }
+
+  // Determine grid extents
+  const rows = new Set([...clusters.values()].map(c=>c.row))
+  const cols = new Set([...clusters.values()].map(c=>c.col))
+  const maxRow = Math.max(...rows), maxCol = Math.max(...cols)
+
+  // Compute column widths and row heights
+  const colW = Array(maxCol+1).fill(0)
+  const rowH = Array(maxRow+1).fill(0)
+  for (const c of clusters.values()) {
+    colW[c.col] = Math.max(colW[c.col], c.boxW)
+    rowH[c.row] = Math.max(rowH[c.row], c.boxH)
+  }
+
+  // Compute cluster grid start positions
+  const totalW = colW.reduce((s,w)=>s+w,0) + maxCol*CLUSTER_GAP
+  const totalH = rowH.reduce((s,h)=>s+h,0) + maxRow*CLUSTER_GAP
+  const startX = Math.max(30, (W-totalW)/2)
+  const startY = Math.max(40, (H-totalH)/2)
+
+  const colX = [startX]
+  for (let c=1; c<=maxCol; c++) colX.push(colX[c-1]+colW[c-1]+CLUSTER_GAP)
+  const rowY = [startY]
+  for (let r=1; r<=maxRow; r++) rowY.push(rowY[r-1]+rowH[r-1]+CLUSTER_GAP)
+
+  // Place nodes
+  const decG = document.getElementById('decor-g')
+  decG.innerHTML = ''
+
+  for (const [key, c] of clusters.entries()) {
+    const bx = colX[c.col], by = rowY[c.row]
+
+    // Cluster background box
+    const clusterColor = NODE_COLORS[c.nodes[0]?.type] || '#6b7280'
+    decG.appendChild(svgEl('rect', {
+      x:bx, y:by, width:c.boxW, height:c.boxH,
+      rx:8, fill:clusterColor, opacity:'0.05',
+      stroke:clusterColor, 'stroke-opacity':'0.2', 'stroke-width':1.5,
+      'pointer-events':'none',
+    }))
+
+    // Cluster label
+    const typesInCluster = [...new Set(c.nodes.map(n=>n.type))]
+    const labelStr = typesInCluster.map(t => t.charAt(0).toUpperCase()+t.slice(1)).join(' / ')
+    const lt = svgEl('text', {
+      x:bx+CLUSTER_PAD, y:by+16, class:'lay-label',
+      fill:clusterColor, opacity:'0.7',
+    })
+    lt.textContent = labelStr
+    decG.appendChild(lt)
+
+    // Place nodes in mini-grid inside this cluster
+    let ni = 0
+    for (const n of c.nodes) {
+      const row = Math.floor(ni / CLUSTER_COLS)
+      const col = ni % CLUSTER_COLS
+      n.x = bx + CLUSTER_PAD + col*(NW+CLUSTER_HGAP)
+      n.y = by + CLUSTER_PAD + 22 + row*(NH+CLUSTER_VGAP)
+      ni++
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// APPLY LAYOUT (dispatch)
+// ═══════════════════════════════════════════════════
+
+function applyLayout() {
+  if (layoutMode === 'hierarchy') layoutHierarchy()
+  else if (layoutMode === 'flow')  layoutFlow()
+  else                             layoutCluster()
+  updateScrollbars()
+}
+
+// ═══════════════════════════════════════════════════
+// EDGE ROUTING
+// ═══════════════════════════════════════════════════
+
+function connPts(src, tgt) {
+  const scx=src.x+NW/2, scy=src.y+NH/2
+  const tcx=tgt.x+NW/2, tcy=tgt.y+NH/2
+  const dx=tcx-scx, dy=tcy-scy
+  if (Math.abs(dx) >= Math.abs(dy)*0.65) {
+    if (dx>=0) return { sx:src.x+NW, sy:scy, tx:tgt.x,    ty:tcy, dir:'lr' }
+    else        return { sx:src.x,    sy:scy, tx:tgt.x+NW, ty:tcy, dir:'rl' }
+  } else {
+    if (dy>=0) return { sx:scx, sy:src.y+NH, tx:tcx, ty:tgt.y,    dir:'tb' }
+    else        return { sx:scx, sy:src.y,    tx:tcx, ty:tgt.y+NH, dir:'bt' }
+  }
+}
+
+function edgePath(src, tgt) {
+  const {sx,sy,tx,ty,dir} = connPts(src,tgt)
+  let c1x,c1y,c2x,c2y
+  if (dir==='lr') {
+    const cp=Math.max(55,(tx-sx)*.48); c1x=sx+cp;c1y=sy;c2x=tx-cp;c2y=ty
+  } else if (dir==='rl') {
+    const d=Math.max(70,Math.abs(sy-ty)*.5+55); c1x=sx-55;c1y=sy+d;c2x=tx+55;c2y=ty+d
+  } else if (dir==='tb') {
+    const cp=Math.max(40,(ty-sy)*.45); c1x=sx;c1y=sy+cp;c2x=tx;c2y=ty-cp
+  } else {
+    const cp=Math.max(40,(sy-ty)*.45); c1x=sx;c1y=sy-cp;c2x=tx;c2y=ty+cp
+  }
+  return `M ${sx},${sy} C ${c1x},${c1y} ${c2x},${c2y} ${tx},${ty}`
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER EDGES
+// ═══════════════════════════════════════════════════
+
+function renderEdges() {
+  const layer = document.getElementById('edges-g')
+  layer.innerHTML = ''
+  const byId     = new Map(SIM_NODES.map(n=>[n.id,n]))
+  const activeSet= new Set(activeNodes().map(n=>n.id))
+  for (const e of SIM_EDGES) {
+    if (!activeSet.has(e.source)||!activeSet.has(e.target)) continue
+    const src=byId.get(e.source), tgt=byId.get(e.target)
+    if (!src||!tgt) continue
+    const m=EDGE_META[e.type]||EDGE_META['import']
+    const p=svgEl('path',{
+      d:edgePath(src,tgt), fill:'none', stroke:m.color,
+      'stroke-width':m.w,
+      'stroke-dasharray':m.dash==='none'?'':m.dash,
+      opacity:'0.6',
+      'marker-end':`url(#arr-${e.type})`,
+    })
+    p.dataset.src=e.source; p.dataset.tgt=e.target
+    p.dataset.etype=e.type; p.dataset.lbl=e.label||''
+    layer.appendChild(p)
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// RENDER NODE CARDS
+// ═══════════════════════════════════════════════════
+
+function shortMetrics(n) {
+  const d=n.data
+  const refs =(d.refs?.length??0), comp=(d.computeds?.length??0)
+  const watch=(d.watches?.length??0)+(d.watchEffects?.length??0)
+  const hooks=(d.lifecycleHooks?.length??0)
+  const subs =(d.subscriptions?.length??0)+(d.notifyListeners?.length??0)
+  const score=d.reactivityScore??0
+  const fns  = d.meta?.functionCount ?? (d.functions?.length??0)
+  const chars= d.meta?.charCount ?? 0
+  const charLabel = chars>=1000 ? (chars/1000).toFixed(1)+'k' : chars ? String(chars) : ''
+  const out = []
+  if (refs)      out.push({t:`r:${refs}`,  c:'#8b949e'})
+  if (comp)      out.push({t:`c:${comp}`,  c:'#8b949e'})
+  if (watch)     out.push({t:`w:${watch}`, c:'#8b949e'})
+  if (hooks)     out.push({t:`h:${hooks}`, c:'#8b949e'})
+  if (fns)       out.push({t:`f:${fns}`,   c:'#8b949e'})
+  if (subs)      out.push({t:`📡${subs}`,  c:'#a78bfa'})
+  if (charLabel) out.push({t:charLabel,     c:'#6b7280'})
+  out.push({t:`●${score}`, c:score>=25?'#ef4444':score>=12?'#f59e0b':'#6b7280'})
+  return out
+}
+
+const TYPE_ABBR = {
+  view:'VW',component:'CP',composable:'CM',service:'SV',
+  store:'ST',router:'RT',layout:'LY',main:'MN',other:'OT',
+}
+
+function renderNodes() {
+  const layer  = document.getElementById('nodes-g')
+  layer.innerHTML = ''
+  for (const n of activeNodes()) {
+    const g = svgEl('g',{class:'node-g'})
+    g.setAttribute('transform',`translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`)
+    g.dataset.nodeId = n.id
+
+    const color = NODE_COLORS[n.type]||NODE_COLORS.other
+    const score = n.data.reactivityScore??0
+    const isSel = selectedNodes.has(n.id)
+
+    // Selection ring (shown when node is selected)
+    const selRing = svgEl('path',{
+      d:pCard(), class:'sel-ring',
+      fill:'none', stroke:'#58a6ff', 'stroke-width':2.5,
+      transform:'translate(-3,-3) scale(1.04,1.1)',
+      opacity:'0.8',
+    })
+    if (isSel) selRing.style.display = 'block'
+    g.appendChild(selRing)
+
+    // Shadow
+    g.appendChild(svgEl('path',{d:pCard(),transform:'translate(2,3)',fill:'#000',opacity:'0.28'}))
+    // Card body
+    g.appendChild(svgEl('path',{d:pCard(),fill:'#1a2234',
+      stroke:score>=25?'#ef4444':score>=12?'#f59e0b44':isSel?'#58a6ff55':'#30363d',
+      'stroke-width':score>=25?1.8:1.4}))
+    // Header strips
+    g.appendChild(svgEl('path',{d:pHdrL(),fill:color,opacity:'0.88'}))
+    g.appendChild(svgEl('path',{d:pHdrR(),fill:color,opacity:'0.76'}))
+    // Fold flap decorative
+    g.appendChild(svgEl('path',{d:pFold(),fill:'#ffffff1a',stroke:'#ffffff22',
+      'stroke-width':1,'pointer-events':'none'}))
+    // Divider
+    g.appendChild(svgEl('line',{x1:0,y1:HH,x2:NW-FOLD,y2:HH,stroke:'#00000030','stroke-width':1}))
+
+    // Tiny file glyph
+    const ig=svgEl('g',{transform:'translate(7,6)','pointer-events':'none'})
+    const iw=8,ih=10,iff=3
+    ig.appendChild(svgEl('path',{d:`M 0,0 L ${iw-iff},0 L ${iw},${iff} L ${iw},${ih} L 0,${ih} Z`,fill:'#00000030'}))
+    ig.appendChild(svgEl('path',{d:`M ${iw-iff},0 L ${iw-iff},${iff} L ${iw},${iff} Z`,fill:'#00000018'}))
+    g.appendChild(ig)
+
+    // Filename
+    const maxCh=15
+    const nt=svgEl('text',{x:21,y:HH/2+1,'dominant-baseline':'central',
+      fill:'#000d','font-size':11,'font-weight':'700','pointer-events':'none'})
+    nt.textContent=n.data.name.length>maxCh?n.data.name.slice(0,maxCh-1)+'…':n.data.name
+    g.appendChild(nt)
+
+    // Type abbreviation
+    const at=svgEl('text',{x:NW-FOLD-3,y:HH/2+1,'text-anchor':'end','dominant-baseline':'central',
+      fill:'#00000055','font-size':9,'font-weight':'800','pointer-events':'none'})
+    at.textContent=TYPE_ABBR[n.type]??'??'
+    g.appendChild(at)
+
+    // ── ZONE GEOMETRY ────────────────────────────────
+    // Left 10%  (x 0–16):    × hide button
+    // Middle 75% (x 16–136): drag + shift-select
+    // Right 15% (x 136–160): floating info panel toggle
+
+    const zMidX = Math.round(NW * 0.10)          // 16
+    const zMidW = Math.round(NW * 0.75)          // 120
+    const zInfoX= zMidX + zMidW                  // 136
+
+    // ── Middle zone — click = detail panel, drag = move, shift-click = select ──
+    const midHit = svgEl('rect',{
+      x:zMidX, y:0, width:zMidW, height:HH,
+      fill:'transparent', cursor:'default',
+    })
+    midHit.addEventListener('mousedown', ev=>{
+      ev.stopPropagation()
+
+      if (ev.shiftKey) {
+        // Shift-click: toggle selection only, no drag, no detail
+        if (selectedNodes.has(n.id)) selectedNodes.delete(n.id)
+        else selectedNodes.add(n.id)
+        renderNodes(); renderEdges()
+        return
+      }
+
+      // Plain press: prepare for either a click (open detail) or a drag (move)
+      // Don't commit to drag until the mouse actually moves > 5px
+      const startX = ev.clientX, startY = ev.clientY
+      let dragStarted = false
+
+      const onMove = mv => {
+        if (dragStarted) return
+        if (Math.abs(mv.clientX - startX) > 5 || Math.abs(mv.clientY - startY) > 5) {
+          dragStarted = true
+          // Select this node (or keep existing group selection)
+          if (!selectedNodes.has(n.id)) {
+            selectedNodes.clear()
+            selectedNodes.add(n.id)
+            renderNodes(); renderEdges()
+          }
+          startGroupDrag(ev)
+        }
+      }
+
+      const onUp = () => {
+        document.removeEventListener('mousemove', onMove)
+        document.removeEventListener('mouseup',   onUp)
+        if (!dragStarted) {
+          // Was a click — open/close detail panel
+          const panel       = document.getElementById('detail')
+          const alreadyOpen = panel.classList.contains('open')
+          const isThisNode  = document.getElementById('dp-name').textContent === n.data.name
+          if (alreadyOpen && isThisNode) panel.classList.remove('open')
+          else openDetail(n.data)
+        }
+      }
+
+      document.addEventListener('mousemove', onMove)
+      document.addEventListener('mouseup',   onUp)
+    })
+    g.appendChild(midHit)
+
+    // ── Right zone — info panel toggle ────────────
+    const infoHit = svgEl('rect',{
+      x:zInfoX, y:0, width:NW-zInfoX, height:HH,
+      fill:'transparent', cursor:'pointer', rx:2,
+    })
+    // ℹ indicator text
+    const infoIcon = svgEl('text',{
+      x: zInfoX + (NW-zInfoX)/2, y: HH/2+1,
+      'text-anchor':'middle','dominant-baseline':'central',
+      fill: floatingPanels.has(n.id) ? '#58a6ff' : '#00000060',
+      'font-size':9,'font-weight':'800','pointer-events':'none',
+    })
+    infoIcon.textContent = 'ℹ'
+    g.appendChild(infoIcon)
+
+    infoHit.addEventListener('mouseenter', ()=>{
+      infoHit.setAttribute('fill','#ffffff18')
+      infoIcon.setAttribute('fill', floatingPanels.has(n.id) ? '#79b8ff' : '#000000aa')
+    })
+    infoHit.addEventListener('mouseleave', ()=>{
+      infoHit.setAttribute('fill','transparent')
+      infoIcon.setAttribute('fill', floatingPanels.has(n.id) ? '#58a6ff' : '#00000060')
+    })
+    infoHit.addEventListener('click', ev=>{
+      ev.stopPropagation()
+      toggleFloatingPanel(n.data, n)
+      // Update icon color after toggle
+      setTimeout(()=>{
+        infoIcon.setAttribute('fill', floatingPanels.has(n.id) ? '#58a6ff' : '#00000060')
+      }, 10)
+    })
+    g.appendChild(infoHit)
+
+    // Metric badges (body)
+    const metrics=shortMetrics(n)
+    let mx=8; const my=HH+(NH-HH)/2+1
+    for (const m of metrics) {
+      if (mx+m.t.length*6.2+5>NW-10) break
+      const mt=svgEl('text',{x:mx,y:my,'dominant-baseline':'central',
+        fill:m.c,'font-size':10,'font-weight':'600','pointer-events':'none'})
+      mt.textContent=m.t; g.appendChild(mt)
+      mx+=m.t.length*6.2+6
+    }
+
+    // Line count
+    const lc=n.data.meta?.lineCount
+    if (lc) {
+      const lt=svgEl('text',{x:NW-FOLD-2,y:NH-7,'text-anchor':'end',
+        fill:'#8b949e44','font-size':9,'pointer-events':'none'})
+      lt.textContent=`${lc}L`; g.appendChild(lt)
+    }
+
+    // Hide (×) button — top-left
+    const xg=svgEl('g',{transform:'translate(8,12)'})
+    xg.style.cursor='pointer'
+    xg.appendChild(svgEl('circle',{r:5.5,fill:'#00000000'}))
+    const xt=svgEl('text',{'text-anchor':'middle','dominant-baseline':'central',
+      fill:'#00000040','font-size':9,'font-weight':'900','pointer-events':'none'})
+    xt.textContent='×'; xg.appendChild(xt)
+    xg.addEventListener('click',      ev=>{ev.stopPropagation();hideNode(n.id)})
+    xg.addEventListener('mouseenter', ()=>xt.setAttribute('fill','#000c'))
+    xg.addEventListener('mouseleave', ()=>xt.setAttribute('fill','#00000040'))
+    g.appendChild(xg)
+
+    // Card body drag (non-header area)
+    g.addEventListener('mousedown', ev=>{
+      // Only handle body drag if not on a specific zone
+      if (ev.target===g || ev.target===g.firstChild) {
+        ev.stopPropagation()
+        if (!selectedNodes.has(n.id)) {
+          if (!ev.shiftKey) selectedNodes.clear()
+          selectedNodes.add(n.id)
+          renderNodes(); renderEdges()
+        }
+        startGroupDrag(ev)
+      }
+    })
+    g.addEventListener('contextmenu', ev=>showCtxMenu(ev,n.data))
+
+    layer.appendChild(g)
+    n._el=g
+  }
+}
+
+function updateNodePositions() {
+  for (const n of SIM_NODES)
+    if (n._el) n._el.setAttribute('transform',`translate(${n.x.toFixed(1)},${n.y.toFixed(1)})`)
+}
+
+// ═══════════════════════════════════════════════════
+// ORPHAN DETECTION
+// ═══════════════════════════════════════════════════
+
+function detectOrphans() {
+  if (!DATA) return []
+  // All node IDs that appear as a target in any edge
+  const hasIncoming = new Set(DATA.edges.map(e => e.target))
+  return DATA.nodes.filter(n =>
+    !hasIncoming.has(n.id) &&
+    !ENTRY_TYPES.has(n.type)
+  )
+}
+
+function buildOrphanPanel() {
+  const orphans = detectOrphans()
+  const sec     = document.getElementById('orphan-sec')
+  const cntEl   = document.getElementById('orphan-count')
+  const itemsEl = document.getElementById('orphan-items')
+
+  if (!orphans.length) { sec.style.display='none'; return }
+
+  sec.style.display = 'block'
+  cntEl.textContent = orphans.length
+  itemsEl.innerHTML = ''
+
+  for (const n of orphans) {
+    const color = NODE_COLORS[n.type]||'#6b7280'
+    const row   = document.createElement('div')
+    row.className = 'orphan-item'
+    row.innerHTML =
+      `<div class="orphan-dot" style="background:${color};margin-top:4px"></div>
+       <div class="orphan-info">
+         <div class="orphan-name">${esc(n.name)}</div>
+         <div class="orphan-path">${esc(n.path)}</div>
+       </div>
+       <span class="orphan-zoom" data-id="${esc(n.id)}">zoom</span>`
+    row.querySelector('.orphan-zoom').addEventListener('click', () => zoomToNode(n.id))
+    itemsEl.appendChild(row)
+  }
+}
+
+function zoomToNode(id) {
+  const sn = SIM_NODES.find(n => n.id === id)
+  if (!sn) return
+  const wrap = document.getElementById('canvas-wrap')
+  const W = wrap.clientWidth - SB, H = wrap.clientHeight - SB
+  vpS = 1.2
+  vpX = W/2 - (sn.x + NW/2) * vpS
+  vpY = H/2 - (sn.y + NH/2) * vpS
+  setVP()
+  // Flash the node
+  if (sn._el) {
+    sn._el.style.filter = 'drop-shadow(0 0 8px #f59e0b)'
+    setTimeout(() => { if (sn._el) sn._el.style.filter = '' }, 1200)
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// HIDE / SHOW
+// ═══════════════════════════════════════════════════
+
+function hideNode(id)    { hiddenIndiv.add(id);    refresh(); syncHiddenUI() }
+function restoreNode(id) { hiddenIndiv.delete(id); refresh(); syncHiddenUI() }
+function showAllHidden() { hiddenIndiv.clear();    refresh(); syncHiddenUI() }
+
+// ═══════════════════════════════════════════════════
+// CONTEXT MENU
+// ═══════════════════════════════════════════════════
+
+let ctxNode = null   // the data node the menu was opened on
+
+function showCtxMenu(e, n) {
+  e.preventDefault()
+  e.stopPropagation()
+  hideTT()
+  ctxNode = n
+
+  // Update labels
+  document.getElementById('ctx-title').textContent    = n.name
+  document.getElementById('ctx-type-name').textContent = n.type
+
+  // Disable "show hidden connected" if no hidden nodes are connected
+  const connIds = new Set([
+    ...(DATA.edges||[]).filter(ed=>ed.source===n.id||ed.target===n.id)
+      .flatMap(ed=>[ed.source,ed.target])
+  ])
+  const hasHiddenConn = [...hiddenIndiv].some(id => connIds.has(id))
+  const showConn = document.getElementById('ctx-show-conn')
+  showConn.style.opacity = hasHiddenConn ? '1' : '0.35'
+  showConn.style.pointerEvents = hasHiddenConn ? '' : 'none'
+
+  // Position — keep inside window
+  const menu = document.getElementById('ctx-menu')
+  menu.style.display = 'block'
+  const mw = menu.offsetWidth, mh = menu.offsetHeight
+  let x = e.clientX + 2, y = e.clientY + 2
+  if (x + mw > window.innerWidth)  x = e.clientX - mw - 2
+  if (y + mh > window.innerHeight) y = e.clientY - mh - 2
+  menu.style.left = x + 'px'
+  menu.style.top  = y + 'px'
+}
+
+function hideCtxMenu() {
+  document.getElementById('ctx-menu').style.display = 'none'
+  ctxNode = null
+}
+
+// Wire context menu actions
+document.getElementById('ctx-hide').addEventListener('click', () => {
+  if (ctxNode) hideNode(ctxNode.id)
+  hideCtxMenu()
+})
+
+document.getElementById('ctx-hide-type').addEventListener('click', () => {
+  if (!ctxNode) return
+  // Same as clicking the type toggle off
+  if (visibleTypes.has(ctxNode.type)) {
+    visibleTypes.delete(ctxNode.type)
+    document.querySelectorAll(`[data-type="${ctxNode.type}"]`).forEach(e=>e.classList.add('off'))
+    applyLayout(); refresh()
+  }
+  hideCtxMenu()
+})
+
+document.getElementById('ctx-hide-all-type').addEventListener('click', () => {
+  if (!ctxNode) return
+  // Hide each node of this type individually (keeps type toggle active but nodes gone)
+  DATA.nodes.filter(n=>n.type===ctxNode.type).forEach(n=>hiddenIndiv.add(n.id))
+  refresh(); syncHiddenUI()
+  hideCtxMenu()
+})
+
+document.getElementById('ctx-isolate').addEventListener('click', () => {
+  if (!ctxNode) return
+  // Find all node IDs directly connected to this node
+  const keep = new Set([ctxNode.id])
+  ;(DATA.edges||[]).forEach(ed=>{
+    if (ed.source===ctxNode.id) keep.add(ed.target)
+    if (ed.target===ctxNode.id) keep.add(ed.source)
+  })
+  // Hide everything not in keep
+  DATA.nodes.forEach(n=>{ if (!keep.has(n.id)) hiddenIndiv.add(n.id) })
+  refresh(); syncHiddenUI()
+  hideCtxMenu()
+})
+
+document.getElementById('ctx-show-conn').addEventListener('click', () => {
+  if (!ctxNode) return
+  const connIds = new Set(
+    (DATA.edges||[])
+      .filter(ed=>ed.source===ctxNode.id||ed.target===ctxNode.id)
+      .flatMap(ed=>[ed.source,ed.target])
+  )
+  for (const id of connIds) hiddenIndiv.delete(id)
+  refresh(); syncHiddenUI()
+  hideCtxMenu()
+})
+
+// Close on any click or Escape
+document.addEventListener('click',     ()=>hideCtxMenu())
+document.addEventListener('contextmenu', e=>{
+  if (!e.target.closest('.node-g')) hideCtxMenu()
+})
+window.addEventListener('keydown', e=>{ if (e.key==='Escape') hideCtxMenu() }, true)
+
+// ═══════════════════════════════════════════════════
+// SAVE / LOAD PRESENTATION
+// ═══════════════════════════════════════════════════
+
+function savePresentation() {
+  if (!DATA) return
+
+  const positions = {}
+  for (const n of SIM_NODES) positions[n.id] = { x: n.x, y: n.y }
+
+  const pres = {
+    version:      2,
+    savedAt:      new Date().toISOString(),
+    sourceFile:   DATA.meta?.rootDir ?? '',
+    layoutMode,
+    viewport:     { x: vpX, y: vpY, scale: vpS },
+    visibleTypes: [...visibleTypes],
+    hiddenNodes:  [...hiddenIndiv],
+    nodePositions: positions,
+  }
+
+  const ts      = new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')
+  const suggest = `vue-pres-${ts}`
+  const input   = window.prompt('Save presentation as:', suggest)
+  if (input === null) return                        // user cancelled
+  const filename = (input.trim().replace(/\.json$/i,'') || suggest)
+
+  const blob = new Blob([JSON.stringify(pres, null, 2)], { type:'application/json' })
+  const url  = URL.createObjectURL(blob)
+  const a    = document.createElement('a')
+  a.href     = url
+  a.download = filename + '.json'
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  URL.revokeObjectURL(url)
+}
+
+function applyPresentation(pres) {
+  if (!DATA) { alert('Load a vue-analysis.json first, then load the presentation.'); return }
+  if (pres.version !== 2) { alert('Unrecognised presentation format.'); return }
+
+  // Layout mode
+  if (pres.layoutMode) {
+    layoutMode = pres.layoutMode
+    document.querySelectorAll('.mode-btn').forEach(b=>{
+      b.classList.toggle('active', b.dataset.mode===layoutMode)
+    })
+  }
+
+  // Visible types
+  if (pres.visibleTypes) {
+    visibleTypes.clear()
+    pres.visibleTypes.forEach(t=>visibleTypes.add(t))
+    document.querySelectorAll('.tog').forEach(el=>{
+      el.classList.toggle('off', !visibleTypes.has(el.dataset.type))
+    })
+    document.querySelectorAll('.leg-row').forEach(el=>{
+      el.classList.toggle('off', !visibleTypes.has(el.dataset.type))
+    })
+  }
+
+  // Hidden nodes
+  hiddenIndiv.clear()
+  ;(pres.hiddenNodes||[]).forEach(id=>hiddenIndiv.add(id))
+
+  // Restore node positions (run layout first for any missing positions)
+  applyLayout()
+  if (pres.nodePositions) {
+    for (const n of SIM_NODES) {
+      const pos = pres.nodePositions[n.id]
+      if (pos) { n.x = pos.x; n.y = pos.y }
+    }
+  }
+
+  // Viewport
+  if (pres.viewport) {
+    vpX = pres.viewport.x; vpY = pres.viewport.y; vpS = pres.viewport.scale
+  }
+
+  renderEdges(); renderNodes(); syncHiddenUI(); setVP()
+}
+
+document.getElementById('btn-save-pres').addEventListener('click', savePresentation)
+
+document.getElementById('pres-input').addEventListener('change', e=>{
+  const file = e.target.files[0]; if (!file) return
+  const reader = new FileReader()
+  reader.onload = ev=>{
+    try {
+      applyPresentation(JSON.parse(ev.target.result))
+    } catch(err) { alert('Failed to parse presentation: '+err.message) }
+  }
+  reader.readAsText(file)
+  e.target.value = ''   // allow re-loading same file
+})
+
+function syncHiddenUI() {
+  const count = hiddenIndiv.size
+  const sec   = document.getElementById('hidden-sec')
+  const btn   = document.getElementById('btn-showall')
+  const itemsEl=document.getElementById('hidden-items')
+
+  btn.style.display = count ? '' : 'none'
+  if (count) btn.textContent=`Show hidden (${count})`
+  if (!count) { sec.style.display='none'; return }
+
+  sec.style.display='block'
+  document.getElementById('hidden-count').textContent=count
+  itemsEl.innerHTML=''
+  for (const id of hiddenIndiv) {
+    const node=DATA?.nodes.find(n=>n.id===id); if (!node) continue
+    const color=NODE_COLORS[node.type]||'#666'
+    const row=document.createElement('div')
+    row.className='hi-item'
+    row.innerHTML=`<div class="hi-dot" style="background:${color}"></div>
+      <span class="hi-name">${esc(node.name)}</span>
+      <span class="hi-link">show</span>`
+    row.addEventListener('click',()=>restoreNode(id))
+    itemsEl.appendChild(row)
+  }
+}
+
+// ═══════════════════════════════════════════════════
+// REFRESH HELPERS
+// ═══════════════════════════════════════════════════
+
+function refresh() { renderEdges(); renderNodes(); updateScrollbars() }
+
+function fullBuild() {
+  if (!DATA) return
+  setupDefs()
+  const wrap=document.getElementById('canvas-wrap')
+  document.getElementById('bg-rect').setAttribute('width',  wrap.clientWidth)
+  document.getElementById('bg-rect').setAttribute('height', wrap.clientHeight)
+  applyLayout()
+  renderEdges()
+  renderNodes()
+  updateScrollbars()
+}
+
+// ═══════════════════════════════════════════════════
+// FIT ALL
+// ═══════════════════════════════════════════════════
+
+function fitAll() {
+  const b=contentBounds(); if (!b) return
+  const wrap=document.getElementById('canvas-wrap')
+  const W=wrap.clientWidth-SB, H=wrap.clientHeight-SB
+  vpS=Math.min(0.96, Math.min(W/(b.maxX-b.minX), H/(b.maxY-b.minY)))
+  vpX=(W-(b.maxX-b.minX)*vpS)/2 - b.minX*vpS
+  vpY=(H-(b.maxY-b.minY)*vpS)/2 - b.minY*vpS
+  setVP()
+}
+
+// ═══════════════════════════════════════════════════
+// AUTO-PAN when detail panel opens
+// ═══════════════════════════════════════════════════
+
+function autoReveal(dataNode) {
+  const sn=SIM_NODES.find(n=>n.id===dataNode.id); if (!sn) return
+  const wrap=document.getElementById('canvas-wrap')
+  const H=wrap.clientHeight-SB
+  const panelH=Math.round(H*.42)+SB
+  const nodeBot=(sn.y+NH)*vpS+vpY
+  const panelTop=H-panelH
+  if (nodeBot>panelTop-12) { vpY-=(nodeBot-panelTop+24); setVP() }
+  else if ((sn.y*vpS+vpY)<8) { vpY+=(8-sn.y*vpS-vpY); setVP() }
+}
+
+// ═══════════════════════════════════════════════════
+// GROUP DRAG (single or multi-node)
+// ═══════════════════════════════════════════════════
+
+function startGroupDrag(e) {
+  e.stopPropagation()
+  const r   = document.getElementById('graph').getBoundingClientRect()
+  const gx  = (e.clientX - r.left  - vpX) / vpS
+  const gy  = (e.clientY - r.top   - vpY) / vpS
+
+  dragGroup = [...selectedNodes]
+    .map(id => SIM_NODES.find(n=>n.id===id))
+    .filter(Boolean)
+    .map(n => ({ node:n, offX: n.x - gx, offY: n.y - gy }))
+
+  if (!dragGroup.length) return
+  document.body.style.cursor = 'grabbing'
+  document.addEventListener('mousemove', onGroupDragMove)
+  document.addEventListener('mouseup',   onGroupDragEnd)
+}
+
+function onGroupDragMove(e) {
+  if (!dragGroup.length) return
+  const r  = document.getElementById('graph').getBoundingClientRect()
+  const gx = (e.clientX - r.left - vpX) / vpS
+  const gy = (e.clientY - r.top  - vpY) / vpS
+  for (const { node, offX, offY } of dragGroup) {
+    node.x = gx + offX
+    node.y = gy + offY
+    // If this node has an open floating panel, move it with the node
+    const fp = floatingPanels.get(node.id)
+    if (fp) {
+      const panelW  = fp.offsetWidth  || 258
+      const panelH  = fp.offsetHeight || 260
+      const wrap    = document.getElementById('canvas-wrap')
+      let px = node.x * vpS + vpX + NW * vpS + 8
+      let py = node.y * vpS + vpY - 4
+      // Keep on screen
+      if (px + panelW > wrap.clientWidth  - 14) px = node.x * vpS + vpX - panelW - 8
+      if (py + panelH > wrap.clientHeight - 14) py = wrap.clientHeight - panelH - 14
+      fp.style.left = Math.max(4, px) + 'px'
+      fp.style.top  = Math.max(4, py) + 'px'
+    }
+  }
+  renderEdges(); updateNodePositions(); updateScrollbars()
+}
+
+function onGroupDragEnd() {
+  dragGroup = []
+  document.body.style.cursor = ''
+  document.removeEventListener('mousemove', onGroupDragMove)
+  document.removeEventListener('mouseup',   onGroupDragEnd)
+}
+
+// ═══════════════════════════════════════════════════
+// RUBBER-BAND SELECTION
+// ═══════════════════════════════════════════════════
+
+function startRubberBand(e) {
+  const r   = document.getElementById('graph').getBoundingClientRect()
+  rbStartGX = (e.clientX - r.left - vpX) / vpS
+  rbStartGY = (e.clientY - r.top  - vpY) / vpS
+  rbActive  = true
+  const rb  = document.getElementById('rubber-band')
+  rb.setAttribute('x',      rbStartGX)
+  rb.setAttribute('y',      rbStartGY)
+  rb.setAttribute('width',  0)
+  rb.setAttribute('height', 0)
+  rb.style.display = 'block'
+  document.addEventListener('mousemove', onRubberBandMove)
+  document.addEventListener('mouseup',   onRubberBandEnd)
+}
+
+function onRubberBandMove(e) {
+  if (!rbActive) return
+  const r  = document.getElementById('graph').getBoundingClientRect()
+  const gx = (e.clientX - r.left - vpX) / vpS
+  const gy = (e.clientY - r.top  - vpY) / vpS
+  const rb = document.getElementById('rubber-band')
+  const rx = Math.min(gx, rbStartGX), ry = Math.min(gy, rbStartGY)
+  const rw = Math.abs(gx - rbStartGX), rh = Math.abs(gy - rbStartGY)
+  rb.setAttribute('x', rx); rb.setAttribute('y', ry)
+  rb.setAttribute('width', rw); rb.setAttribute('height', rh)
+}
+
+function onRubberBandEnd(e) {
+  if (!rbActive) return
+  rbActive = false
+  const rb = document.getElementById('rubber-band')
+  rb.style.display = 'none'
+
+  const r  = document.getElementById('graph').getBoundingClientRect()
+  const gx = (e.clientX - r.left - vpX) / vpS
+  const gy = (e.clientY - r.top  - vpY) / vpS
+  const rx1 = Math.min(gx, rbStartGX), ry1 = Math.min(gy, rbStartGY)
+  const rx2 = Math.max(gx, rbStartGX), ry2 = Math.max(gy, rbStartGY)
+
+  // Only select if the band was actually dragged (> 5px in either axis)
+  if (rx2 - rx1 > 5 || ry2 - ry1 > 5) {
+    if (!e.shiftKey) selectedNodes.clear()
+    for (const n of activeNodes()) {
+      const cx = n.x + NW/2, cy = n.y + NH/2
+      if (cx >= rx1 && cx <= rx2 && cy >= ry1 && cy <= ry2)
+        selectedNodes.add(n.id)
+    }
+    renderNodes(); renderEdges()
+  }
+
+  document.removeEventListener('mousemove', onRubberBandMove)
+  document.removeEventListener('mouseup',   onRubberBandEnd)
+}
+
+// Clear selection on Escape
+window.addEventListener('keydown', ev=>{
+  if (ev.key==='Escape') {
+    if (selectedNodes.size) {
+      selectedNodes.clear()
+      renderNodes(); renderEdges()
+    }
+  }
+}, true)
+
+// ═══════════════════════════════════════════════════
+// PAN / ZOOM / KEYBOARD
+// ═══════════════════════════════════════════════════
+
+const graphSvg=document.getElementById('graph')
+
+graphSvg.addEventListener('mousedown', e=>{
+  if (e.target===graphSvg||e.target.id==='bg-rect'||e.target.id==='rubber-band') {
+    if (e.shiftKey) {
+      // Shift + drag background = rubber-band selection
+      startRubberBand(e)
+    } else {
+      // Plain drag background = pan
+      panning=true; panSX=e.clientX-vpX; panSY=e.clientY-vpY
+      graphSvg.classList.add('panning')
+    }
+  }
+})
+
+window.addEventListener('mousemove', e=>{
+  if (panning) { vpX=e.clientX-panSX; vpY=e.clientY-panSY; setVP() }
+
+  if (sbDrag) {
+    e.preventDefault()
+    const isH = sbDrag.axis==='h'
+    const track = document.getElementById(isH?'h-track':'v-track')
+    const thumb = document.getElementById(isH?'h-thumb':'v-thumb')
+    const trackSize = isH ? track.offsetWidth  : track.offsetHeight
+    const thumbSize = isH ? thumb.offsetWidth  : thumb.offsetHeight
+    const maxMove = Math.max(1, trackSize - thumbSize)
+    const delta   = isH ? e.clientX-sbDrag.startMouse : e.clientY-sbDrag.startMouse
+    scrollToFrac(sbDrag.axis, sbDrag.startFrac + delta/maxMove)
+  }
+})
+
+window.addEventListener('mouseup', e=>{
+  panning=false; graphSvg.classList.remove('panning')
+  if (sbDrag) {
+    document.getElementById(sbDrag.axis==='h'?'h-thumb':'v-thumb').classList.remove('drag')
+    sbDrag=null
+  }
+  // Plain click on background (no shift, no real drag) clears selection
+  if (!e.shiftKey && selectedNodes.size > 0) {
+    const dx = Math.abs(e.clientX - (panSX + vpX))
+    const dy = Math.abs(e.clientY - (panSY + vpY))
+    const onBg = e.target===graphSvg || e.target.id==='bg-rect' || e.target.id==='rubber-band'
+    if (onBg && dx < 4 && dy < 4) {
+      selectedNodes.clear()
+      renderNodes(); renderEdges()
+    }
+  }
+})
+
+graphSvg.addEventListener('wheel', e=>{
+  e.preventDefault()
+  const d=e.deltaY>0?.88:1.14
+  const r=graphSvg.getBoundingClientRect()
+  const mx=e.clientX-r.left, my=e.clientY-r.top
+  vpX=mx-(mx-vpX)*d; vpY=my-(my-vpY)*d
+  vpS=Math.max(.1,Math.min(4,vpS*d)); setVP()
+},{passive:false})
+
+graphSvg.addEventListener('dblclick', e=>{
+  if (e.target===graphSvg||e.target.id==='bg-rect'){vpX=0;vpY=0;vpS=1;setVP()}
+})
+
+window.addEventListener('keydown', e=>{
+  if (!DATA) return
+  if (document.activeElement===document.getElementById('search')) return
+  const STEP=55
+  switch(e.key){
+    case 'ArrowLeft':  vpX+=STEP; setVP(); e.preventDefault(); break
+    case 'ArrowRight': vpX-=STEP; setVP(); e.preventDefault(); break
+    case 'ArrowUp':    vpY+=STEP; setVP(); e.preventDefault(); break
+    case 'ArrowDown':  vpY-=STEP; setVP(); e.preventDefault(); break
+    case 'f': case 'F': fitAll(); e.preventDefault(); break
+    case '+': case '=': zoomCenter(1.12); e.preventDefault(); break
+    case '-': case '_': zoomCenter(.88);  e.preventDefault(); break
+    case '0': case 'Home': vpX=0;vpY=0;vpS=1;setVP(); e.preventDefault(); break
+    case 'Escape': document.getElementById('detail').classList.remove('open'); break
+  }
+})
+
+function zoomCenter(d) {
+  const w=document.getElementById('canvas-wrap')
+  const cx=w.clientWidth/2, cy=w.clientHeight/2
+  vpX=cx-(cx-vpX)*d; vpY=cy-(cy-vpY)*d
+  vpS=Math.max(.1,Math.min(4,vpS*d)); setVP()
+}
+
+// ═══════════════════════════════════════════════════
+// FLOATING INFO PANELS
+// ═══════════════════════════════════════════════════
+
+let fpZTop = 260
+
+function fpPill(name, ln, extra) {
+  return `<span class="fp-pill">${esc(name)}`
+    + (extra ? ` <span class="ln">${esc(extra)}</span>` : '')
+    + (ln    ? `<span class="ln"> L${ln}</span>`        : '')
+    + `</span>`
+}
+
+function fpSec(title, items) {
+  return items?.length
+    ? `<div class="fp-sec"><div class="fp-stit">${title}</div><div>${items.join('')}</div></div>`
+    : ''
+}
+
+function buildFPContent(n) {
+  const score = n.reactivityScore ?? 0
+  const icon  = score>=25?'🔴':score>=12?'🟠':'🟢'
+  const refs   = (n.refs         ||[]).map(r=>fpPill(r.name, r.line, r.initialValue?.slice(0,18)?`= ${r.initialValue.slice(0,18)}`:''))
+  const rcts   = (n.reactives    ||[]).map(r=>fpPill(r.name, r.line))
+  const comps  = (n.computeds    ||[]).map(c=>fpPill(c.name, c.line))
+  const watches= [
+    ...(n.watches     ||[]).map(w=>fpPill(`→ ${w.targets.join(', ')}`, w.line)),
+    ...(n.watchEffects||[]).map(w=>fpPill('watchEffect', w.line)),
+  ]
+  const hooks  = (n.lifecycleHooks||[]).map(h=>fpPill(h.hook+(h.isAsync?' async':''), h.line))
+  const emits  = (n.emitCalls    ||[]).map(e=>fpPill(`emit('${e.event}')`, e.line))
+  const pubsub = [
+    ...(n.subscriptions  ||[]).map(s=>`<span class="fp-pill">📡 subscribe L${s.line}</span>`),
+    ...(n.notifyListeners||[]).map(s=>`<span class="fp-pill">📢 notify L${s.line}</span>`),
+  ]
+  const funcs  = (n.functions||[]).slice(0,8).map(f=>fpPill(f.name+(f.isAsync?' async':''), f.line))
+  const imports= (n.imports  ||[]).slice(0,6).map(i=>fpPill(i.what, null, `from ${i.from}`))
+
+  return `<div class="fp-score">${icon} score <strong>${score}</strong></div>`
+    + `<div class="fp-score" style="font-size:10px;margin-top:-3px;word-break:break-all;margin-bottom:6px">${esc(n.path)}</div>`
+    + `<table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px">
+        <tr style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.05em">
+          <th style="text-align:left;padding:0 0 3px;font-weight:700">Metric</th>
+          <th style="text-align:right;padding:0 0 3px;font-weight:700">Value</th>
+        </tr>
+        <tr><td style="padding:1px 0;color:var(--muted)">Total lines</td>    <td style="text-align:right;font-weight:600">${n.meta?.lineCount??'—'}</td></tr>
+        <tr><td style="padding:1px 0;color:var(--muted)">Script lines</td>   <td style="text-align:right;font-weight:600">${n.meta?.scriptLines??'—'}</td></tr>
+        <tr><td style="padding:1px 0;color:var(--muted)">Template lines</td> <td style="text-align:right;font-weight:600">${n.meta?.templateLines??'—'}</td></tr>
+        <tr><td style="padding:1px 0;color:var(--muted)">Functions</td>      <td style="text-align:right;font-weight:600">${n.meta?.functionCount??(n.functions?.length??'—')}</td></tr>
+        <tr><td style="padding:1px 0;color:var(--muted)">Characters</td>     <td style="text-align:right;font-weight:600">${n.meta?.charCount!=null?(n.meta.charCount>=1000?((n.meta.charCount/1000).toFixed(1)+'k'):n.meta.charCount):'—'}</td></tr>
+        <tr><td style="padding:1px 0;color:var(--muted)">React. score</td>   <td style="text-align:right;font-weight:600;color:${score>=25?'#ef4444':score>=12?'#f59e0b':'#8b949e'}">${score}</td></tr>
+      </table>`
+    + fpSec('refs', refs)
+    + fpSec('reactive', rcts)
+    + fpSec('computed', comps)
+    + fpSec('watches', watches)
+    + fpSec('lifecycle', hooks)
+    + (pubsub.length ? `<div class="fp-sec"><div class="fp-stit">pub/sub</div>${pubsub.join('')}</div>` : '')
+    + fpSec('emit calls', emits)
+    + fpSec('functions', funcs)
+    + fpSec('imports', imports)
+}
+
+function toggleFloatingPanel(dataNode, simNode) {
+  if (floatingPanels.has(dataNode.id)) {
+    closeFloatingPanel(dataNode.id)
+    return
+  }
+  openFloatingPanel(dataNode, simNode)
+}
+
+function openFloatingPanel(dataNode, simNode) {
+  const color = NODE_COLORS[dataNode.type] || NODE_COLORS.other
+  const wrap  = document.getElementById('canvas-wrap')
+  const wRect = wrap.getBoundingClientRect()
+
+  // Position to the right of the card (screen coords)
+  const panelW = 258
+  let px = simNode.x * vpS + vpX + NW * vpS + 8
+  let py = simNode.y * vpS + vpY - 4
+  if (px + panelW > wrap.clientWidth  - 14) px = simNode.x * vpS + vpX - panelW - 8
+  if (py + 260    > wrap.clientHeight - 14) py = wrap.clientHeight - 274
+
+  const el = document.createElement('div')
+  el.className = 'fp'
+  el.style.left   = Math.max(4, px) + 'px'
+  el.style.top    = Math.max(4, py) + 'px'
+  el.style.width  = panelW + 'px'
+  el.style.zIndex = ++fpZTop
+  el.dataset.nodeId = dataNode.id
+
+  el.innerHTML = `
+    <div class="fp-head">
+      <span class="fp-badge" style="background:${color}">${esc(dataNode.type)}</span>
+      <span class="fp-title">${esc(dataNode.name)}</span>
+      <span class="fp-close">✕</span>
+    </div>
+    <div class="fp-body">${buildFPContent(dataNode)}</div>`
+
+  // Drag panel by header
+  const head = el.querySelector('.fp-head')
+  head.addEventListener('mousedown', ev=>{
+    ev.stopPropagation()
+    // Record starting mouse position and panel's current container-relative position
+    const startMouseX = ev.clientX
+    const startMouseY = ev.clientY
+    const startLeft   = el.offsetLeft
+    const startTop    = el.offsetTop
+    const onMove = mv => {
+      const dx = mv.clientX - startMouseX
+      const dy = mv.clientY - startMouseY
+      el.style.left = Math.max(4, startLeft + dx) + 'px'
+      el.style.top  = Math.max(4, startTop  + dy) + 'px'
+    }
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove)
+      document.removeEventListener('mouseup',   onUp)
+    }
+    document.addEventListener('mousemove', onMove)
+    document.addEventListener('mouseup',   onUp)
+  })
+
+  el.querySelector('.fp-close').addEventListener('click', ev=>{
+    ev.stopPropagation()
+    closeFloatingPanel(dataNode.id)
+    renderNodes()   // refresh ℹ icon color
+  })
+
+  // Bring to front on any click
+  el.addEventListener('mousedown', ()=>{ el.style.zIndex = ++fpZTop })
+
+  wrap.appendChild(el)
+  floatingPanels.set(dataNode.id, el)
+}
+
+function closeFloatingPanel(id) {
+  const el = floatingPanels.get(id)
+  if (el) { el.remove(); floatingPanels.delete(id) }
+}
+
+function closeAllFloatingPanels() {
+  for (const id of [...floatingPanels.keys()]) closeFloatingPanel(id)
+  renderNodes()
+}
+
+// ── Stub tooltip functions (no longer used on hover,
+//    kept to avoid any stray call from old code paths) ─
+
+function showTT(){}
+function moveTT(){}
+function hideTT(){}
+
+
+
+// ═══════════════════════════════════════════════════
+// DETAIL PANEL
+// ═══════════════════════════════════════════════════
+
+function openDetail(n) {
+  const color=NODE_COLORS[n.type]||NODE_COLORS.other
+  document.getElementById('dp-name').textContent=n.name
+  document.getElementById('dp-type').textContent=n.type
+  document.getElementById('dp-type').style.background=color
+  document.getElementById('dp-path').textContent=n.path
+
+  const nById=Object.fromEntries(DATA.nodes.map(x=>[x.id,x]))
+  const outE=(DATA.edges||[]).filter(e=>e.source===n.id)
+  const inE =(DATA.edges||[]).filter(e=>e.target ===n.id)
+
+  const col=(title,items)=>{
+    const body=items.length
+      ?`<ul class="det-list">${items.join('')}</ul>`
+      :`<span class="det-none">none</span>`
+    return `<div class="det-col"><h4>${title} (${items.length})</h4>${body}</div>`
+  }
+  const li=(name,meta)=>
+    `<li><span class="ln">${esc(name)}</span><span class="lm">${esc(meta||'')}</span></li>`
+  const edgeLi=(e,side)=>{
+    const other=nById[side==='out'?e.target:e.source]
+    const c=(EDGE_META[e.type]||EDGE_META['import']).color
+    return `<div class="det-edge">
+      <span class="det-etype" style="background:${c}">${esc(e.type)}</span>
+      ${side==='out'?'→':'←'} <strong>${esc(other?.name||(side==='out'?e.target:e.source))}</strong>
+      ${e.label?`<span style="color:var(--muted);font-size:10px"> · ${esc(e.label)}</span>`:''}
+    </div>`
+  }
+
+  document.getElementById('det-body').innerHTML=[
+    col('Refs',      (n.refs||[]).map(r=>li(r.name,`= ${(r.initialValue||'').slice(0,28)} L${r.line}`))),
+    col('Reactive',  (n.reactives||[]).map(r=>li(r.name,`L${r.line}`))),
+    col('Computed',  (n.computeds||[]).map(c=>li(c.name,`L${c.line}`))),
+    col('Watches',   [
+      ...(n.watches||[]).map(w=>li(`→ ${w.targets.join(', ')}`,`L${w.line}`)),
+      ...(n.watchEffects||[]).map(w=>li('watchEffect',`L${w.line}`)),
+    ]),
+    col('Lifecycle', (n.lifecycleHooks||[]).map(h=>li(h.hook+(h.isAsync?' async':''),`L${h.line}`))),
+    col('Pub/Sub',   [
+      ...(n.subscriptions  ||[]).map(s=>li('subscribe()',`L${s.line}`)),
+      ...(n.notifyListeners||[]).map(s=>li('notifyListeners()',`L${s.line}`)),
+    ]),
+    col('Emits/Props',[
+      ...(n.emitCalls||[]).map(e=>li(`emit('${e.event}')`,`L${e.line}`)),
+      ...(n.props    ||[]).map(p=>li(`prop: ${p}`,'')),
+      ...(n.emits    ||[]).map(e=>li(`defineEmits: ${e}`,'')),
+    ]),
+    col('Functions', (n.functions||[]).map(f=>li(f.name+(f.isAsync?' async':''),`L${f.line}`))),
+    col('Imports',   (n.imports||[]).map(i=>li(i.what,`from ${i.from}`))),
+    col('Template',  [
+      ...(n.template?.components   ||[]).map(c=>li(`<${c}>`,'')),
+      ...(n.template?.propFunctions||[]).map(p=>li(`:${p.prop}="${p.value}"`, 'fn')),
+      ...(n.template?.vModels      ||[]).map(v=>li(`v-model: ${v}`,'')),
+    ]),
+    (outE.length||inE.length)?`<div class="det-col" style="min-width:205px">
+      <h4>Connections (${outE.length+inE.length})</h4>
+      ${outE.map(e=>edgeLi(e,'out')).join('')}
+      ${inE.map( e=>edgeLi(e,'in')).join('')}
+    </div>`:'',
+  ].join('')
+
+  document.getElementById('detail').classList.add('open')
+  setTimeout(()=>autoReveal(n), 30)
+}
+
+document.getElementById('det-close').addEventListener('click',()=>{
+  document.getElementById('detail').classList.remove('open')
+})
+
+// ═══════════════════════════════════════════════════
+// SIDEBAR — STATS / LEGEND / TOGGLES
+// ═══════════════════════════════════════════════════
+
+function updateStats(data) {
+  const s=data.summary||{}
+  const fmt=n=>n>=10000?(n/1000).toFixed(1)+'k':n>=1000?(n/1000).toFixed(1)+'k':String(n??0)
+  const sc=(v,l)=>`<div class="stat-cell"><div class="v">${v}</div><div class="l">${l}</div></div>`
+  document.getElementById('stat-grid').innerHTML=[
+    sc(data.nodes.length,                  'Files'),
+    sc(data.edges.length,                  'Edges'),
+    sc(fmt(s.totalLines         ??0),     'Total lines'),
+    sc(fmt(s.totalScriptLines   ??0),     'Script lines'),
+    sc(fmt(s.totalTemplateLines ??0),     'Template lines'),
+    sc(fmt(s.totalFunctions     ??0),     'Functions'),
+    sc(fmt(s.totalChars         ??0),     'Characters'),
+    sc(s.totalRefs              ??0,     'Refs'),
+    sc(s.totalComputeds         ??0,     'Computed'),
+    sc(s.totalWatches           ??0,     'Watches'),
+    sc(s.totalHooks             ??0,     'Hooks'),
+    sc(s.totalSubs              ??0,     'Subs'),
+    sc(s.totalNotify            ??0,     'Notify'),
+  ].join('')
+}
+
+function buildLegend(data) {
+  const counts={}
+  for (const n of data.nodes) counts[n.type]=(counts[n.type]||0)+1
+  document.getElementById('legend-nodes').innerHTML=
+    Object.entries(NODE_COLORS).filter(([t])=>counts[t]).map(([type,color])=>
+      `<div class="leg-row" data-type="${type}" onclick="toggleType('${type}')">
+        <div class="leg-dot" style="background:${color}"></div>
+        <span class="leg-name">${type}</span>
+        <span class="leg-cnt">${counts[type]||0}</span>
+      </div>`
+    ).join('')
+}
+
+function buildToggles(data) {
+  const types=[...new Set(data.nodes.map(n=>n.type))]
+  document.getElementById('type-toggles').innerHTML=types.map(t=>
+    `<div class="tog" data-type="${t}"
+       style="background:${NODE_COLORS[t]||'#666'};color:#000"
+       onclick="toggleType('${t}')">${t}</div>`
+  ).join('')
+}
+
+window.toggleType=function(type){
+  if (visibleTypes.has(type)) visibleTypes.delete(type)
+  else visibleTypes.add(type)
+  document.querySelectorAll(`[data-type="${type}"]`).forEach(e=>e.classList.toggle('off'))
+  applyLayout(); refresh()
+}
+
+// ═══════════════════════════════════════════════════
+// LAYOUT MODE BUTTONS
+// ═══════════════════════════════════════════════════
+
+document.querySelectorAll('.mode-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    layoutMode=btn.dataset.mode
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'))
+    btn.classList.add('active')
+    applyLayout(); renderEdges(); updateNodePositions()
+  })
+})
+
+// ═══════════════════════════════════════════════════
+// SEARCH
+// ═══════════════════════════════════════════════════
+
+document.getElementById('search').addEventListener('input', e=>{
+  const q=e.target.value.trim().toLowerCase()
+  document.querySelectorAll('.node-g').forEach(g=>{
+    const n=DATA?.nodes.find(n=>n.id===g.dataset.nodeId)
+    const hit=!n||!q||n.name.toLowerCase().includes(q)||n.path.toLowerCase().includes(q)
+    g.style.opacity=hit?'1':'0.1'
+  })
+})
+
+// ═══════════════════════════════════════════════════
+// HEADER BUTTONS
+// ═══════════════════════════════════════════════════
+
+document.getElementById('btn-relayout').addEventListener('click',()=>{
+  applyLayout(); renderEdges(); updateNodePositions()
+})
+document.getElementById('btn-fit').addEventListener('click', fitAll)
+document.getElementById('btn-showall').addEventListener('click', showAllHidden)
+
+// Help dropdown
+const helpPanel = document.getElementById('help-panel')
+document.getElementById('btn-help').addEventListener('click', e=>{
+  e.stopPropagation()
+  helpPanel.classList.toggle('open')
+})
+document.getElementById('help-close').addEventListener('click', ()=>{
+  helpPanel.classList.remove('open')
+})
+document.addEventListener('click', e=>{
+  if (!document.getElementById('help-wrap').contains(e.target))
+    helpPanel.classList.remove('open')
+})
+
+// ═══════════════════════════════════════════════════
+// FILE LOAD
+// ═══════════════════════════════════════════════════
+
+document.getElementById('file-input').addEventListener('change', e=>{
+  const file=e.target.files[0]; if (!file) return
+  const reader=new FileReader()
+  reader.onload=ev=>{
+    try {
+      DATA=JSON.parse(ev.target.result)
+      document.getElementById('empty').style.display='none'
+      document.getElementById('meta').textContent=
+        `${DATA.nodes.length} files · ${DATA.edges.length} edges`
+
+      SIM_NODES=DATA.nodes.map(n=>({id:n.id,type:n.type,data:n,x:0,y:0,_el:null}))
+      SIM_EDGES=DATA.edges||[]
+
+      hiddenIndiv.clear()
+      visibleTypes.clear()
+      for (const n of DATA.nodes) visibleTypes.add(n.type)
+
+      updateStats(DATA)
+      buildLegend(DATA)
+      buildToggles(DATA)
+      buildOrphanPanel()
+      syncHiddenUI()
+      vpX=0;vpY=0;vpS=1;setVP()
+      fullBuild()
+    } catch(err) { alert('Failed to parse JSON: '+err.message) }
+  }
+  reader.readAsText(file)
+})
+
+// ═══════════════════════════════════════════════════
+// RESIZE
+// ═══════════════════════════════════════════════════
+
+let resizeT
+window.addEventListener('resize',()=>{
+  clearTimeout(resizeT)
+  resizeT=setTimeout(()=>{ if (DATA) fullBuild() },130)
+})
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════
+// RATING ENGINE
+// ═══════════════════════════════════════════════════
+
+const RATE_CATEGORIES = [
+  { key:'capability',           label:'Capability',              desc:'Breadth of features the codebase can deliver' },
+  { key:'sophistication',       label:'Sophistication',          desc:'Architectural maturity — rewards intentional simplicity and shared infrastructure' },
+  { key:'reliability',          label:'Reliability',             desc:'Resistance to runtime failures, lifecycle cleanup, edge case coverage' },
+  { key:'bugginess',            label:'Bugginess Potential',     desc:'Likelihood of latent bugs — lower score = more bugs' },
+  { key:'maintainability',      label:'Maintainability',         desc:'How easy it is to change and extend safely' },
+  { key:'adaptability',         label:'Adaptability',            desc:'How much behavior can change without touching component code' },
+  { key:'ease_of_operation',    label:'Ease of Operation',       desc:'Operational friction — rewards config-as-operation over scaffolding' },
+  { key:'testability',          label:'Testability',             desc:'How readily units can be isolated and verified' },
+  { key:'separation',           label:'Separation of Concerns',  desc:'How cleanly responsibilities are divided across files' },
+  { key:'reactivity_hygiene',   label:'Reactivity Hygiene',      desc:'Vue reactive pattern quality: no leaks, feedback loops, or over-watching' },
+  { key:'config_surface_ratio', label:'Config Surface Ratio',    desc:'Proportion of behavioral change achievable via data/config edits alone' },
+  { key:'intentional_simplicity',label:'Intentional Simplicity', desc:'Low complexity combined with high reuse — the mark of well-extracted infrastructure' },
+]
+
+function scoreColor(n) {
+  if (n >= 8) return '#34d399'
+  if (n >= 6) return '#58a6ff'
+  if (n >= 4) return '#f59e0b'
+  return '#ef4444'
+}
+function scoreGrade(n) {
+  if (n >= 9) return 'A+'
+  if (n >= 8) return 'A'
+  if (n >= 7) return 'B'
+  if (n >= 6) return 'C'
+  if (n >= 4) return 'D'
+  return 'F'
+}
+
+function buildAnalysisSummary() {
+  if (!DATA) return null
+  const nodes  = DATA.nodes || []
+  const edges  = DATA.edges || []
+  const s      = DATA.summary || {}
+
+  const typeCounts = {}
+  for (const n of nodes) typeCounts[n.type] = (typeCounts[n.type]||0)+1
+
+  const hasIncoming = new Set(edges.map(e=>e.target))
+  const orphans     = nodes.filter(n=>!hasIncoming.has(n.id)&&!ENTRY_TYPES.has(n.type))
+
+  const outDeg = {}, inDeg = {}
+  for (const e of edges) {
+    outDeg[e.source] = (outDeg[e.source]||0)+1
+    inDeg[e.target]  = (inDeg[e.target] ||0)+1
+  }
+
+  const scores   = nodes.map(n=>n.reactivityScore||0)
+  const avgScore = scores.length ? scores.reduce((a,b)=>a+b,0)/scores.length : 0
+  const hotNodes = nodes.filter(n=>(n.reactivityScore||0)>=25)
+  const maxScore = Math.max(...scores, 0)
+
+  return {
+    nodes, edges, typeCounts, orphans, outDeg, inDeg,
+    avgScore, hotNodes, maxScore,
+    totalRefs:   s.totalRefs      || 0,
+    totalComp:   s.totalComputeds || 0,
+    totalWatch:  s.totalWatches   || 0,
+    totalHooks:  s.totalHooks     || 0,
+    totalSubs:   s.totalSubs      || 0,
+    totalNotify: s.totalNotify    || 0,
+    fileCount: nodes.length,
+    edgeCount: edges.length,
+  }
+}
+
+// ── Clamp helper ─────────────────────────────────────
+const clamp = (v, lo=1, hi=10) => Math.max(lo, Math.min(hi, Math.round(v * 10) / 10))
+
+// ── Individual dimension scorers ─────────────────────
+
+function scoreCapability(m) {
+  const typeBreadth = Object.keys(m.typeCounts).length
+  const fileScore   = Math.min(m.fileCount / 20, 1)
+  const edgeDensity = Math.min(m.edgeCount / (m.fileCount||1) / 3, 1)
+  const raw = 3 + typeBreadth * 0.4 + fileScore * 3 + edgeDensity * 3
+  const notes = []
+  if (m.fileCount < 5)  notes.push(`Only ${m.fileCount} files — limited scope`)
+  if (typeBreadth >= 6) notes.push(`Good type breadth: ${Object.keys(m.typeCounts).join(', ')}`)
+  if (m.edgeCount > 30) notes.push(`${m.edgeCount} edges shows an interconnected feature set`)
+  if (!notes.length)    notes.push(`${m.fileCount} files, ${m.edgeCount} edges`)
+  return { score: clamp(raw), notes }
+}
+
+function scoreSophistication(m) {
+  // Sophistication = knowing what to leave out + clear structural intent.
+  // Flat hierarchies that are deliberately flat are not unsophisticated.
+  // Reward: intentional decomposition, computed-over-watch discipline, shared infrastructure.
+
+  const hasComposables = (m.typeCounts.composable||0) > 0
+  const hasService     = (m.typeCounts.service||0)    > 0
+  const hasStore       = (m.typeCounts.store||0)      > 0
+  const hasLayout      = (m.typeCounts.layout||0)     > 0
+  const computedRatio  = m.totalRefs > 0 ? m.totalComp / m.totalRefs : 0
+
+  // Fan-in on low-complexity files = shared infrastructure = sophisticated
+  const sharedInfra = m.nodes.filter(n=>
+    (m.inDeg[n.id]||0) >= 3 && (n.reactivityScore||0) < 10)
+  const infraBonus  = Math.min(sharedInfra.length * 0.8, 2.5)
+
+  // Pure data files (config objects, field maps) — intentional architecture
+  const pureDataFiles = m.nodes.filter(n=>
+    (n.refs?.length||0)===0 &&
+    (n.lifecycleHooks?.length||0)===0 &&
+    (n.imports?.length||0) <= 2)
+  const pureDataBonus = Math.min(pureDataFiles.length * 0.4, 1.5)
+
+  let raw = 3
+  if (hasComposables) raw += 1.2
+  if (hasService)     raw += 0.8
+  if (hasStore)       raw += 0.7
+  if (hasLayout)      raw += 0.5
+  raw += Math.min(computedRatio * 4, 1.8)
+  raw += infraBonus
+  raw += pureDataBonus
+
+  const notes = []
+  if (sharedInfra.length) notes.push(`${sharedInfra.length} shared infrastructure file(s) used by 3+ consumers`)
+  if (pureDataFiles.length) notes.push(`${pureDataFiles.length} pure-data file(s) suggest config-driven design`)
+  if (!hasComposables && !pureDataFiles.length) notes.push('No composables or config files — logic likely mixed into components')
+  if (!notes.length) notes.push('Standard Vue 3 patterns in use')
+  return { score: clamp(raw), notes }
+}
+
+function scoreReliability(m) {
+  const orphanRatio  = m.fileCount > 0 ? m.orphans.length / m.fileCount : 0
+  const hookCoverage = m.fileCount > 0 ? Math.min(m.totalHooks / m.fileCount, 1) : 0
+  const subNodes     = m.nodes.filter(n=>(n.subscriptions?.length||0)>0)
+  const subWithHooks = subNodes.filter(n=>(n.lifecycleHooks?.length||0)>0)
+  const cleanupRatio = subNodes.length > 0 ? subWithHooks.length / subNodes.length : 1
+  let raw = 5
+  raw -= orphanRatio  * 3
+  raw += hookCoverage * 2
+  raw += cleanupRatio * 2
+  raw -= m.hotNodes.length * 0.3
+  const notes = []
+  if (m.orphans.length) notes.push(`${m.orphans.length} orphaned file(s): ${m.orphans.slice(0,3).map(n=>n.name).join(', ')}`)
+  if (cleanupRatio < 0.5 && subNodes.length > 0)
+    notes.push(`${subNodes.length - subWithHooks.length} subscribing component(s) may lack onBeforeUnmount cleanup`)
+  if (cleanupRatio === 1 && subNodes.length > 0)
+    notes.push('All subscribing components appear to have lifecycle hooks for cleanup')
+  if (!notes.length) notes.push('No obvious reliability red flags detected')
+  return { score: clamp(raw), notes }
+}
+
+function scoreBugginess(m) {
+  const hotPenalty     = m.hotNodes.length   * 0.5
+  const orphanPenalty  = m.orphans.length    * 0.3
+  const notifyPenalty  = Math.min(m.totalNotify / 5, 1.5)
+  const watchPenalty   = Math.max(0, m.totalWatch - m.totalComp) * 0.15
+  const highCoupling   = m.nodes.filter(n=>(m.outDeg[n.id]||0)>=6)
+  const couplingPenalty= highCoupling.length * 0.4
+  const raw = 8 - hotPenalty - orphanPenalty - notifyPenalty - watchPenalty - couplingPenalty
+  const notes = []
+  if (m.hotNodes.length)    notes.push(`${m.hotNodes.length} high-complexity file(s) with score >= 25`)
+  if (m.totalNotify > 8)    notes.push(`${m.totalNotify} notifyListeners calls — fan-out fragility risk`)
+  if (highCoupling.length)  notes.push(`${highCoupling.length} file(s) with 6+ outgoing dependencies`)
+  if (raw >= 7)             notes.push('Structural bug risk is relatively low')
+  return { score: clamp(raw), notes }
+}
+
+function scoreMaintainability(m) {
+  const avgLines      = m.nodes.length > 0
+    ? m.nodes.reduce((a,n)=>a+(n.meta?.lineCount||0),0) / m.nodes.length : 0
+  const linePenalty   = Math.max(0, (avgLines - 150) / 100) * 0.8
+  const hotPenalty    = m.hotNodes.length * 0.4
+  const orphanPenalty = m.orphans.length  * 0.25
+  const composables   = m.typeCounts.composable || 0
+  const composableBonus = Math.min(composables / Math.max(m.fileCount,1) * 10, 1.5)
+  const raw = 7 - linePenalty - hotPenalty - orphanPenalty + composableBonus
+  const notes = []
+  if (avgLines > 200)        notes.push(`Average file is ${avgLines.toFixed(0)} lines — consider splitting`)
+  if (composables > 2)       notes.push(`${composables} composables improve reuse and maintainability`)
+  if (m.hotNodes.length > 2) notes.push(`${m.hotNodes.length} files with very high complexity`)
+  if (!notes.length)         notes.push(`Average ${avgLines.toFixed(0)} lines/file — reasonable scope`)
+  return { score: clamp(raw), notes }
+}
+
+function scoreAdaptability(m) {
+  // Key insight: a codebase where behavior changes via config edits (not code changes)
+  // is MORE adaptable than one requiring new classes/hooks, even if it looks simpler.
+  // Proxy signals: pure data files with high fan-in, services decoupling fetch,
+  // composables decoupling logic, low avg coupling.
+
+  const hasService     = (m.typeCounts.service||0)    > 0
+  const hasComposables = (m.typeCounts.composable||0) > 0
+  const hasStore       = (m.typeCounts.store||0)      > 0
+
+  // Pure data/config files with multiple consumers = config-driven adaptability
+  const configFiles = m.nodes.filter(n=>
+    (n.refs?.length||0)===0 &&
+    (n.lifecycleHooks?.length||0)===0 &&
+    (m.inDeg[n.id]||0) >= 2)
+  const configBonus = Math.min(configFiles.length * 1.2, 3.0)
+
+  // Service files = data-source agnosticism
+  const serviceCount  = m.typeCounts.service || 0
+  const serviceBonus  = Math.min(serviceCount * 0.8, 2.0)
+
+  // Composables = reusable behavior units
+  const composableCount  = m.typeCounts.composable || 0
+  const composableBonus  = Math.min(composableCount * 0.6, 1.8)
+
+  // Low coupling is still good
+  const avgOutDeg      = m.fileCount > 0
+    ? Object.values(m.outDeg).reduce((a,b)=>a+b,0) / m.fileCount : 0
+  const couplingPenalty = Math.min(avgOutDeg / 6, 1.2)
+
+  const raw = 3.5 + configBonus + serviceBonus + composableBonus
+    + (hasStore ? 0.5 : 0) - couplingPenalty
+
+  const notes = []
+  if (configFiles.length) notes.push(`${configFiles.length} config-style file(s) with 2+ consumers — behavior changeable without code edits`)
+  if (!hasService && !configFiles.length) notes.push('No service or config layer — behavior changes require component edits')
+  if (hasService && hasComposables)       notes.push('Service + composable layers enable independent change at each tier')
+  if (!notes.length) notes.push('Reasonable adaptability for current scope')
+  return { score: clamp(raw), notes }
+}
+
+function scoreEaseOfOperation(m) {
+  // Key insight: a codebase where operations ARE config edits (add dashboard = 1 file,
+  // change label = 1 string) is easier to operate than one with CLI scaffolding.
+  // Don't penalise absence of .env/docker/CLI — reward low operational surface area.
+
+  const orphanPenalty = m.orphans.length * 0.35
+  const avgLines      = m.nodes.length > 0
+    ? m.nodes.reduce((a,n)=>a+(n.meta?.lineCount||0),0) / m.nodes.length : 0
+  const linePenalty   = Math.max(0, (avgLines - 140) / 90) * 0.5
+
+  // Config files that are the operation surface = low operational friction
+  const configFiles  = m.nodes.filter(n=>
+    (n.refs?.length||0)===0 && (n.lifecycleHooks?.length||0)===0)
+  const configBonus  = Math.min(configFiles.length * 0.4, 1.5)
+
+  // Small, navigable codebase
+  const sizeScore = m.fileCount <= 30 ? 1 : Math.max(0, 1 - (m.fileCount - 30) / 50)
+
+  // Low avg complexity = clear, readable files
+  const complexityScore = m.avgScore < 8 ? 1 : Math.max(0, 1 - (m.avgScore - 8) / 10)
+
+  const raw = 5 + sizeScore * 1.5 + complexityScore * 1.5
+    + configBonus - orphanPenalty - linePenalty
+
+  const notes = []
+  if (configFiles.length) notes.push(`${configFiles.length} low-ceremony config file(s) reduce operational steps`)
+  if (m.fileCount <= 15)  notes.push(`Small codebase (${m.fileCount} files) — easy to navigate`)
+  if (m.fileCount > 40)   notes.push(`Larger codebase (${m.fileCount} files) — consistent naming conventions matter`)
+  if (m.orphans.length)   notes.push(`${m.orphans.length} orphaned file(s) create confusion`)
+  if (avgLines < 100)     notes.push(`Very concise files (avg ${avgLines.toFixed(0)} lines) — fast to read`)
+  if (!notes.length)      notes.push(`${m.fileCount} files at avg ${avgLines.toFixed(0)} lines — manageable`)
+  return { score: clamp(raw), notes }
+}
+
+function scoreTestability(m) {
+  const composables     = m.typeCounts.composable || 0
+  const pureServices    = m.nodes.filter(n=>n.type==='service'&&(n.reactivityScore||0)<5).length
+  const composableBonus = Math.min(composables * 0.8, 2.5)
+  const serviceBonus    = Math.min(pureServices * 0.6, 1.5)
+  const hotPenalty      = m.hotNodes.length * 0.35
+  const avgOutDeg       = m.fileCount > 0
+    ? Object.values(m.outDeg).reduce((a,b)=>a+b,0) / m.fileCount : 0
+  const couplingPenalty = Math.min(avgOutDeg / 6, 1.2)
+  const raw = 4.5 + composableBonus + serviceBonus - hotPenalty - couplingPenalty
+  const notes = []
+  if (composables > 0)  notes.push(`${composables} composable(s) are easily unit-tested in isolation`)
+  if (pureServices > 0) notes.push(`${pureServices} low-reactivity service(s) suggest pure, testable logic`)
+  if (m.hotNodes.length) notes.push(`${m.hotNodes.length} high-complexity file(s) will need integration tests`)
+  if (composables === 0 && (m.typeCounts.service||0) === 0)
+    notes.push('No composables or services — logic is untestable without mounting components')
+  return { score: clamp(raw), notes }
+}
+
+function scoreSeparation(m) {
+  const scores = m.nodes.map(n=>n.reactivityScore||0).filter(s=>s>0)
+  if (!scores.length) return { score: 5, notes: ['No reactive primitives detected'] }
+  scores.sort((a,b)=>a-b)
+  const n    = scores.length
+  const mean = scores.reduce((a,b)=>a+b,0) / n
+  let giniNum = 0
+  for (let i=0;i<n;i++) for (let j=0;j<n;j++) giniNum += Math.abs(scores[i]-scores[j])
+  const gini = giniNum / (2 * n * n * mean)
+  const bloatedViews = m.nodes.filter(n=>
+    n.type==='view'&&(n.reactivityScore||0)>20&&(m.outDeg[n.id]||0)>4)
+  const raw = 8 - gini * 4 - bloatedViews.length * 0.8
+  const notes = []
+  if (gini < 0.3)          notes.push('Reactive complexity is distributed evenly across files')
+  if (gini > 0.6)          notes.push(`Complexity concentrated in a few files (Gini ${gini.toFixed(2)})`)
+  if (bloatedViews.length) notes.push(`${bloatedViews.length} view(s) doing too much: ${bloatedViews.map(n=>n.name).join(', ')}`)
+  if (!notes.length)       notes.push('Responsibilities appear reasonably divided')
+  return { score: clamp(raw), notes }
+}
+
+function scoreReactivityHygiene(m) {
+  const watchEffects  = m.nodes.reduce((a,n)=>a+(n.watchEffects?.length||0),0)
+  const notifyPenalty = Math.min(m.totalNotify / 6, 2)
+  const watchRatio    = (m.totalComp + m.totalRefs) > 0
+    ? m.totalWatch / (m.totalComp + m.totalRefs) : 0
+  const watchPenalty  = Math.min(Math.max(0, watchRatio - 0.3) * 4, 2)
+  const effectPenalty = Math.min(watchEffects * 0.4, 1.5)
+  const hotPenalty    = m.hotNodes.length * 0.35
+  const computedBonus = Math.min(m.totalComp / Math.max(m.totalRefs,1) * 3, 1.5)
+  const raw = 7.5 - notifyPenalty - watchPenalty - effectPenalty - hotPenalty + computedBonus
+  const notes = []
+  if (m.totalNotify > 5) notes.push(`${m.totalNotify} notifyListeners — manual pub/sub adds subscription-leak risk`)
+  if (watchEffects > 2)  notes.push(`${watchEffects} watchEffect(s) — prefer computed or explicit watch targets`)
+  if (watchRatio > 0.5)  notes.push('More watches than computeds — some may be replaceable with computed')
+  if (m.totalComp > m.totalWatch) notes.push('Computed-first approach — good reactive pattern discipline')
+  if (!notes.length)     notes.push('Reactive patterns look clean')
+  return { score: clamp(raw), notes }
+}
+
+function scoreConfigSurfaceRatio(m) {
+  // Measures how much behavioral surface area is controlled by data/config
+  // rather than imperative code. High ratio = changing behavior doesn't require
+  // touching component logic.
+  //
+  // Proxies:
+  //   - Pure data files with fan-in ≥ 2 (consumed config)
+  //   - Services that abstract data sources (data-format agnosticism)
+  //   - Low avg reactivity in service/other files (not doing logic in config tier)
+
+  const consumed = m.nodes.filter(n=>
+    (n.refs?.length||0)===0 &&
+    (n.lifecycleHooks?.length||0)===0 &&
+    (m.inDeg[n.id]||0) >= 2)
+
+  const pureServices = m.nodes.filter(n=>
+    n.type==='service' && (n.reactivityScore||0) < 6)
+
+  const configRatio = m.fileCount > 0
+    ? (consumed.length + pureServices.length) / m.fileCount : 0
+
+  const raw = 3 + configRatio * 14  // 0% config = 3,  50%+ = 10
+  const notes = []
+  if (consumed.length)      notes.push(`${consumed.length} config file(s) drive behavior — adding features may not require code changes`)
+  if (pureServices.length)  notes.push(`${pureServices.length} pure service(s) abstract data format from components`)
+  if (!consumed.length && !pureServices.length) notes.push('No config-driven behavior detected — all changes require component edits')
+  return { score: clamp(raw), notes }
+}
+
+function scoreIntentionalSimplicity(m) {
+  // Rewards low complexity COMBINED WITH high reuse — the signature of
+  // well-decomposed shared infrastructure. Penalises complexity without reuse
+  // (bloated files) and simplicity without reuse (isolated, does-nothing files).
+  //
+  // Pattern: a file with low reactivity score AND high fan-in is gold.
+  // A file with high reactivity AND low fan-in is a problem.
+
+  const nodes = m.nodes.filter(n=>(n.reactivityScore||0) > 0)
+  if (!nodes.length) return { score: 5, notes: ['No reactive files to evaluate'] }
+
+  let score = 0
+  for (const n of nodes) {
+    const complexity = n.reactivityScore || 0
+    const reuse      = m.inDeg[n.id] || 0
+    // Simple + reused = great (+2), simple + isolated = neutral (0),
+    // complex + reused = risky (-0.5), complex + isolated = bad (-1.5)
+    if (complexity < 10 && reuse >= 2)  score += 2.0
+    else if (complexity < 10)           score += 0.2
+    else if (complexity < 20 && reuse >= 2) score += 0.5
+    else if (complexity >= 20 && reuse < 2) score -= 1.5
+    else                                score -= 0.5
+  }
+  const raw = 5 + score / nodes.length * 3
+
+  const goldFiles  = nodes.filter(n=>(n.reactivityScore||0)<10 && (m.inDeg[n.id]||0)>=2)
+  const riskFiles  = nodes.filter(n=>(n.reactivityScore||0)>=20 && (m.inDeg[n.id]||0)<2)
+  const notes = []
+  if (goldFiles.length) notes.push(`${goldFiles.length} simple, widely-shared file(s): ${goldFiles.slice(0,3).map(n=>n.name).join(', ')}`)
+  if (riskFiles.length) notes.push(`${riskFiles.length} complex, isolated file(s): ${riskFiles.slice(0,3).map(n=>n.name).join(', ')}`)
+  if (!goldFiles.length && !riskFiles.length) notes.push('Moderate complexity distribution')
+  return { score: clamp(raw), notes }
+}
+
+// ── Weighted overall ─────────────────────────────────
+
+const WEIGHTS = {
+  capability:0.06, sophistication:0.08, reliability:0.10,
+  bugginess:0.12,  maintainability:0.10, adaptability:0.10,
+  ease_of_operation:0.08, testability:0.08, separation:0.07,
+  reactivity_hygiene:0.07, config_surface_ratio:0.08, intentional_simplicity:0.06,
+}
+
+function verdictLabel(overall) {
+  if (overall >= 9.0) return 'Exemplary — production ready'
+  if (overall >= 8.0) return 'Strong — minor polish needed'
+  if (overall >= 7.0) return 'Solid — a few areas to address'
+  if (overall >= 6.0) return 'Functional — notable rough edges'
+  if (overall >= 4.5) return 'Needs work — structural concerns'
+  return 'High risk — significant refactoring advised'
+}
+
+function buildNarrative(m, scores) {
+  const lines = []
+  const typeList = Object.entries(m.typeCounts)
+    .sort((a,b)=>b[1]-a[1]).map(([t,c])=>`${c} ${t}${c>1?'s':''}`).join(', ')
+  lines.push(
+    `The codebase contains ${m.fileCount} files (${typeList}) connected by ${m.edgeCount} dependency edges. ` +
+    `The average reactivity score per file is ${m.avgScore.toFixed(1)}, ` +
+    (m.hotNodes.length
+      ? `with ${m.hotNodes.length} file(s) in the high-complexity zone (score >= 25): ${m.hotNodes.map(n=>n.name).join(', ')}.`
+      : 'and no files have reached critical complexity.'))
+  lines.push('')
+  const strengths = []
+  if (scores.sophistication       >= 7) strengths.push('good architectural layering and shared infrastructure')
+  if (scores.reactivity_hygiene   >= 7) strengths.push('disciplined reactive patterns')
+  if (scores.separation           >= 7) strengths.push('clean separation of concerns')
+  if (scores.testability          >= 7) strengths.push('testable structure through composable extraction')
+  if (scores.maintainability      >= 7) strengths.push('maintainable file sizes and scope')
+  if (scores.config_surface_ratio >= 7) strengths.push('config-driven architecture — behavior changes without code edits')
+  if (scores.intentional_simplicity >= 7) strengths.push('intentionally simple, widely-shared infrastructure files')
+  lines.push(strengths.length
+    ? 'Strengths: ' + strengths.join(', ') + '.'
+    : 'No category scored strongly — the architecture needs foundational work before adding features.')
+  lines.push('')
+  const risks = []
+  if (m.hotNodes.length)
+    risks.push(`High-complexity files (${m.hotNodes.map(n=>n.name).join(', ')}) are prime candidates for decomposition`)
+  if (m.orphans.length)
+    risks.push(`${m.orphans.length} orphaned file(s) (${m.orphans.slice(0,3).map(n=>n.name).join(', ')}${m.orphans.length>3?'...':''}) are unreferenced and should be reviewed for deletion`)
+  if (m.totalNotify > 6)
+    risks.push(`${m.totalNotify} notifyListeners calls create a fragile manual pub/sub chain — subscription leaks are likely without onBeforeUnmount cleanup`)
+  const highCoupling = m.nodes.filter(n=>(m.outDeg[n.id]||0)>=6)
+  if (highCoupling.length)
+    risks.push(`${highCoupling.map(n=>n.name).join(', ')} each depend on 6+ other files — changes will ripple widely`)
+  lines.push(risks.length
+    ? 'Risks: ' + risks.join('. ') + '.'
+    : 'No major structural risks detected.')
+  lines.push('')
+  const recs = []
+  if (!(m.typeCounts.composable))
+    recs.push('Extract reusable logic into composables to improve testability and separation')
+  if (!(m.typeCounts.service))
+    recs.push('Introduce a service layer to decouple data fetching from component lifecycle')
+  if (m.totalNotify > 4)
+    recs.push('Consider replacing the notifyListeners pattern with Pinia or a reactive store — it eliminates subscription management entirely')
+  if (m.hotNodes.length > 1)
+    recs.push(`Split ${m.hotNodes[0].name} — it is the highest-complexity file and a likely source of bugs`)
+  if (m.orphans.length > 2)
+    recs.push(`Run a cleanup pass: ${m.orphans.length} unreferenced files add dead-code noise`)
+  lines.push(recs.length
+    ? 'Recommendations: ' + recs.join('. ') + '.'
+    : 'Continue the current patterns — the architecture is well-structured.')
+  return lines.join('\n')
+}
+
+// ── Main entry point (synchronous, no network) ───────
+
+function runRating() {
+  if (!DATA) { alert('Load a vue-analysis.json first.'); return }
+  document.getElementById('rate-app-name').textContent =
+    DATA.meta?.rootDir ? `— ${DATA.meta.rootDir}` : ''
+  document.getElementById('rate-loading').style.display  = 'flex'
+  document.getElementById('rate-loading-msg').textContent = 'Calculating scores...'
+  document.getElementById('rate-results').style.display  = 'none'
+  document.getElementById('rate-overlay').classList.add('open')
+  setTimeout(() => {
+    const m = buildAnalysisSummary()
+    const scorerMap = {
+      capability: scoreCapability, sophistication: scoreSophistication,
+      reliability: scoreReliability, bugginess: scoreBugginess,
+      maintainability: scoreMaintainability, adaptability: scoreAdaptability,
+      ease_of_operation: scoreEaseOfOperation, testability: scoreTestability,
+      separation: scoreSeparation, reactivity_hygiene: scoreReactivityHygiene,
+      config_surface_ratio: scoreConfigSurfaceRatio,
+      intentional_simplicity: scoreIntentionalSimplicity,
+    }
+    const scores = {}, summaries = {}
+    for (const [key, fn] of Object.entries(scorerMap)) {
+      const { score, notes } = fn(m)
+      scores[key]    = score
+      summaries[key] = notes[0] || ''
+    }
+    let overall = 0
+    for (const [key, w] of Object.entries(WEIGHTS)) overall += (scores[key]||0) * w
+    overall = Math.round(overall * 10) / 10
+    renderRatingResults({
+      scores, summaries, overall,
+      verdict:  verdictLabel(overall),
+      analysis: buildNarrative(m, scores),
+    })
+  }, 30)
+}
+
+
+function renderRatingResults(result) {
+  const scores   = result.scores   || {}
+  const summaries= result.summaries|| {}
+  const overall  = result.overall  || 0
+  const oColor   = scoreColor(overall)
+
+  // Overall banner
+  document.getElementById('rate-overall-score').textContent = overall.toFixed(1)
+  document.getElementById('rate-overall-score').style.color  = oColor
+  document.getElementById('rate-overall-verdict').textContent = result.verdict || ''
+  document.getElementById('rate-overall-verdict').style.color = oColor
+  document.getElementById('rate-overall-detail').textContent  =
+    `Based on ${DATA.nodes?.length||0} files across ${DATA.edges?.length||0} edges`
+
+  // Score cards
+  const grid = document.getElementById('score-grid')
+  grid.innerHTML = ''
+  for (const cat of RATE_CATEGORIES) {
+    const val   = scores[cat.key] ?? 0
+    const color = scoreColor(val)
+    const grade = scoreGrade(val)
+    const pct   = (val / 10 * 100).toFixed(0)
+    const card  = document.createElement('div')
+    card.className = 'score-card'
+    card.innerHTML = `
+      <div class="score-card-bar" style="width:${pct}%;background:${color}"></div>
+      <div class="score-card-label">${esc(cat.label)}</div>
+      <div class="score-card-row">
+        <span class="score-card-num" style="color:${color}">${val}</span>
+        <span class="score-card-denom">/ 10</span>
+        <span class="score-card-grade" style="color:${color}">${grade}</span>
+      </div>
+      <div class="score-card-summary">${esc(summaries[cat.key]||'')}</div>`
+    grid.appendChild(card)
+  }
+
+  // Narrative — stream-render with a fake cursor then snap
+  const narEl = document.getElementById('rate-narrative')
+  const text  = result.analysis || ''
+  narEl.textContent = ''
+  let  i = 0
+  const cursor = document.createElement('span')
+  cursor.className = 'streaming-cursor'
+  narEl.appendChild(cursor)
+
+  const tick = setInterval(()=>{
+    if (i < text.length) {
+      narEl.insertBefore(document.createTextNode(text[i++]), cursor)
+    } else {
+      clearInterval(tick)
+      cursor.remove()
+    }
+  }, 6)
+
+  // Swap views
+  document.getElementById('rate-loading').style.display  = 'none'
+  document.getElementById('rate-results').style.display  = 'block'
+}
+
+// Wire button and close
+document.getElementById('btn-rate').addEventListener('click', runRating)
+document.getElementById('rate-close').addEventListener('click', ()=>{
+  document.getElementById('rate-overlay').classList.remove('open')
+})
+document.getElementById('rate-overlay').addEventListener('click', e=>{
+  if (e.target === document.getElementById('rate-overlay'))
+    document.getElementById('rate-overlay').classList.remove('open')
+})
+window.addEventListener('keydown', e=>{
+  if (e.key==='Escape') document.getElementById('rate-overlay').classList.remove('open')
+})
+
+// ═══════════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════════
+
+function esc(s){
+  return s==null?'':String(s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+}
+</script>
+</body>
+</html>
