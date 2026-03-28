@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mv \"./_temp/20260328_010000.png\" \"./_temp/_archive/20260328_010000_read_20260328_120000.png\")",
+      "Bash(mv \"./_temp/20260328_020000.png\" \"./_temp/_archive/20260328_020000_read_20260328_120000.png\")",
+      "Bash(mv \"./_temp/pasted_image.png\" \"./_temp/_archive/pasted_image_read_20260328_120000.png\")",
+      "Bash(node scan-vue-app.mjs ./_temp ./test-output.json)",
+      "Bash(node -e \"const d=JSON.parse\\(require\\(''fs''\\).readFileSync\\(''test-output.json'',''utf8''\\)\\); console.log\\(JSON.stringify\\(d.summary.filesByType, null, 2\\)\\)\")",
+      "Bash(rm test-output.json)"
+    ]
+  }
+}

@@ -1,3 +1,8 @@
+<!--
+  File: vue-analyzer.html
+  App Version: 1.0.0 | File Version: 1.2.0
+  Last Modified: 2026-03-28
+-->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -392,7 +397,7 @@ code { background:var(--card); padding:2px 6px; border-radius:4px; font-size:12p
 <div id="app">
 
   <div id="header">
-    <h1>⚡ Vue Analyzer</h1>
+    <h1>⚡ Vue Analyzer <span style="font-size:10px;font-weight:400;color:var(--muted);vertical-align:super">v1.0.0</span></h1>
     <label class="hbtn accent" for="file-input">Load JSON</label>
     <input type="file" id="file-input" accept=".json">
     <div class="vsep"></div>
@@ -643,18 +648,18 @@ const TYPE_LAYER = {
   main:0, router:0,
   layout:1, view:2, component:3,
   composable:4, store:4,
-  service:5, other:5,
+  service:5, config:6, other:5,
 }
 
 const LAYER_NAMES = {
   0:'main / router', 1:'layout', 2:'views',
-  3:'components',    4:'composables', 5:'services',
+  3:'components',    4:'composables', 5:'services', 6:'config',
 }
 
 // Cluster grid arrangement [row, col] — 3 cols × 2 rows
 const CLUSTER_POS = {
   main:       [0,0], router:      [0,0],
-  layout:     [0,1],
+  layout:     [0,1], config:      [0,2],
   view:       [0,2],
   component:  [1,0],
   composable: [1,1], store: [1,1],
@@ -664,7 +669,7 @@ const CLUSTER_POS = {
 const NODE_COLORS = {
   view:'#3b82f6', component:'#60a5fa', composable:'#a78bfa',
   service:'#34d399', store:'#fbbf24', router:'#94a3b8',
-  layout:'#22d3ee', main:'#94a3b8', other:'#6b7280',
+  layout:'#22d3ee', main:'#94a3b8', config:'#f97316', other:'#6b7280',
 }
 
 const EDGE_META = {
@@ -1276,7 +1281,7 @@ function shortMetrics(n) {
 
 const TYPE_ABBR = {
   view:'VW',component:'CP',composable:'CM',service:'SV',
-  store:'ST',router:'RT',layout:'LY',main:'MN',other:'OT',
+  store:'ST',router:'RT',layout:'LY',main:'MN',config:'CF',other:'OT',
 }
 
 function renderNodes() {
@@ -1664,7 +1669,7 @@ function savePresentation() {
   for (const n of SIM_NODES) positions[n.id] = { x: n.x, y: n.y }
 
   const pres = {
-    version:      2,
+    version:      3,
     savedAt:      new Date().toISOString(),
     sourceFile:   DATA.meta?.rootDir ?? '',
     layoutMode,
@@ -1672,6 +1677,7 @@ function savePresentation() {
     visibleTypes: [...visibleTypes],
     hiddenNodes:  [...hiddenIndiv],
     nodePositions: positions,
+    analysisData: DATA,
   }
 
   const ts      = new Date().toISOString().slice(0,16).replace(/[T:]/g,'-')
@@ -1692,8 +1698,15 @@ function savePresentation() {
 }
 
 function applyPresentation(pres) {
-  if (!DATA) { alert('Load a vue-analysis.json first, then load the presentation.'); return }
-  if (pres.version !== 2) { alert('Unrecognised presentation format.'); return }
+  if (pres.version !== 2 && pres.version !== 3) { alert('Unrecognised presentation format.'); return }
+
+  // v3: embedded analysis data — load it first
+  if (pres.analysisData) {
+    loadAnalysisData(pres.analysisData)
+  } else if (!DATA) {
+    alert('Load a vue-analysis.json first, then load the presentation.')
+    return
+  }
 
   // Layout mode
   if (pres.layoutMode) {
@@ -2370,30 +2383,34 @@ document.addEventListener('click', e=>{
 // FILE LOAD
 // ═══════════════════════════════════════════════════
 
+function loadAnalysisData(data) {
+  DATA = data
+  document.getElementById('empty').style.display='none'
+  document.getElementById('meta').textContent=
+    `${DATA.nodes.length} files · ${DATA.edges.length} edges`
+
+  SIM_NODES=DATA.nodes.map(n=>({id:n.id,type:n.type,data:n,x:0,y:0,_el:null}))
+  SIM_EDGES=DATA.edges||[]
+
+  hiddenIndiv.clear()
+  visibleTypes.clear()
+  for (const n of DATA.nodes) visibleTypes.add(n.type)
+
+  updateStats(DATA)
+  buildLegend(DATA)
+  buildToggles(DATA)
+  buildOrphanPanel()
+  syncHiddenUI()
+  vpX=0;vpY=0;vpS=1;setVP()
+  fullBuild()
+}
+
 document.getElementById('file-input').addEventListener('change', e=>{
   const file=e.target.files[0]; if (!file) return
   const reader=new FileReader()
   reader.onload=ev=>{
     try {
-      DATA=JSON.parse(ev.target.result)
-      document.getElementById('empty').style.display='none'
-      document.getElementById('meta').textContent=
-        `${DATA.nodes.length} files · ${DATA.edges.length} edges`
-
-      SIM_NODES=DATA.nodes.map(n=>({id:n.id,type:n.type,data:n,x:0,y:0,_el:null}))
-      SIM_EDGES=DATA.edges||[]
-
-      hiddenIndiv.clear()
-      visibleTypes.clear()
-      for (const n of DATA.nodes) visibleTypes.add(n.type)
-
-      updateStats(DATA)
-      buildLegend(DATA)
-      buildToggles(DATA)
-      buildOrphanPanel()
-      syncHiddenUI()
-      vpX=0;vpY=0;vpS=1;setVP()
-      fullBuild()
+      loadAnalysisData(JSON.parse(ev.target.result))
     } catch(err) { alert('Failed to parse JSON: '+err.message) }
   }
   reader.readAsText(file)
@@ -2493,10 +2510,13 @@ function scoreCapability(m) {
   const typeBreadth = Object.keys(m.typeCounts).length
   const fileScore   = Math.min(m.fileCount / 20, 1)
   const edgeDensity = Math.min(m.edgeCount / (m.fileCount||1) / 3, 1)
-  const raw = 3 + typeBreadth * 0.4 + fileScore * 3 + edgeDensity * 3
+  const configCount = m.typeCounts.config || 0
+  const configLeverage = Math.min(configCount / Math.max(m.fileCount, 1) * 8, 1.5)
+  const raw = 3 + typeBreadth * 0.4 + fileScore * 3 + edgeDensity * 3 + configLeverage
   const notes = []
   if (m.fileCount < 5)  notes.push(`Only ${m.fileCount} files — limited scope`)
-  if (typeBreadth >= 6) notes.push(`Good type breadth: ${Object.keys(m.typeCounts).join(', ')}`)
+  if (typeBreadth >= 5) notes.push(`Good type breadth: ${Object.keys(m.typeCounts).join(', ')}`)
+  if (configCount >= 2) notes.push(`${configCount} config files multiply capability without additional code`)
   if (m.edgeCount > 30) notes.push(`${m.edgeCount} edges shows an interconnected feature set`)
   if (!notes.length)    notes.push(`${m.fileCount} files, ${m.edgeCount} edges`)
   return { score: clamp(raw), notes }
@@ -2511,6 +2531,7 @@ function scoreSophistication(m) {
   const hasService     = (m.typeCounts.service||0)    > 0
   const hasStore       = (m.typeCounts.store||0)      > 0
   const hasLayout      = (m.typeCounts.layout||0)     > 0
+  const hasConfig      = (m.typeCounts.config||0)     > 0
   const computedRatio  = m.totalRefs > 0 ? m.totalComp / m.totalRefs : 0
 
   // Fan-in on low-complexity files = shared infrastructure = sophisticated
@@ -2520,9 +2541,11 @@ function scoreSophistication(m) {
 
   // Pure data files (config objects, field maps) — intentional architecture
   const pureDataFiles = m.nodes.filter(n=>
-    (n.refs?.length||0)===0 &&
+    n.type === 'config' ||
+    ((n.refs?.length||0)===0 &&
     (n.lifecycleHooks?.length||0)===0 &&
-    (n.imports?.length||0) <= 2)
+    (n.imports?.length||0) <= 2 &&
+    n.type !== 'component' && n.type !== 'view'))
   const pureDataBonus = Math.min(pureDataFiles.length * 0.4, 1.5)
 
   let raw = 3
@@ -2530,14 +2553,16 @@ function scoreSophistication(m) {
   if (hasService)     raw += 0.8
   if (hasStore)       raw += 0.7
   if (hasLayout)      raw += 0.5
+  if (hasConfig)      raw += 0.7
   raw += Math.min(computedRatio * 4, 1.8)
   raw += infraBonus
   raw += pureDataBonus
 
   const notes = []
   if (sharedInfra.length) notes.push(`${sharedInfra.length} shared infrastructure file(s) used by 3+ consumers`)
-  if (pureDataFiles.length) notes.push(`${pureDataFiles.length} pure-data file(s) suggest config-driven design`)
-  if (!hasComposables && !pureDataFiles.length) notes.push('No composables or config files — logic likely mixed into components')
+  if (hasConfig) notes.push(`Config-driven architecture: ${m.typeCounts.config} data-only file(s) externalise behavior`)
+  if (pureDataFiles.length && !hasConfig) notes.push(`${pureDataFiles.length} pure-data file(s) suggest config-driven design`)
+  if (!hasComposables && !hasConfig && !pureDataFiles.length) notes.push('No composables or config files — logic likely mixed into components')
   if (!notes.length) notes.push('Standard Vue 3 patterns in use')
   return { score: clamp(raw), notes }
 }
@@ -2606,11 +2631,9 @@ function scoreAdaptability(m) {
   const hasComposables = (m.typeCounts.composable||0) > 0
   const hasStore       = (m.typeCounts.store||0)      > 0
 
-  // Pure data/config files with multiple consumers = config-driven adaptability
+  // Config-typed files with any consumer = config-driven adaptability
   const configFiles = m.nodes.filter(n=>
-    (n.refs?.length||0)===0 &&
-    (n.lifecycleHooks?.length||0)===0 &&
-    (m.inDeg[n.id]||0) >= 2)
+    n.type === 'config' && (m.inDeg[n.id]||0) >= 1)
   const configBonus = Math.min(configFiles.length * 1.2, 3.0)
 
   // Service files = data-source agnosticism
@@ -2648,8 +2671,7 @@ function scoreEaseOfOperation(m) {
   const linePenalty   = Math.max(0, (avgLines - 140) / 90) * 0.5
 
   // Config files that are the operation surface = low operational friction
-  const configFiles  = m.nodes.filter(n=>
-    (n.refs?.length||0)===0 && (n.lifecycleHooks?.length||0)===0)
+  const configFiles  = m.nodes.filter(n=> n.type === 'config')
   const configBonus  = Math.min(configFiles.length * 0.4, 1.5)
 
   // Small, navigable codebase
@@ -2740,9 +2762,7 @@ function scoreConfigSurfaceRatio(m) {
   //   - Low avg reactivity in service/other files (not doing logic in config tier)
 
   const consumed = m.nodes.filter(n=>
-    (n.refs?.length||0)===0 &&
-    (n.lifecycleHooks?.length||0)===0 &&
-    (m.inDeg[n.id]||0) >= 2)
+    n.type === 'config' && (m.inDeg[n.id]||0) >= 1)
 
   const pureServices = m.nodes.filter(n=>
     n.type==='service' && (n.reactivityScore||0) < 6)
@@ -2773,17 +2793,21 @@ function scoreIntentionalSimplicity(m) {
   for (const n of nodes) {
     const complexity = n.reactivityScore || 0
     const reuse      = m.inDeg[n.id] || 0
+    // Config files with any consumer are intentionally simple by design
+    if (n.type === 'config' && reuse >= 1)    score += 2.0
     // Simple + reused = great (+2), simple + isolated = neutral (0),
     // complex + reused = risky (-0.5), complex + isolated = bad (-1.5)
-    if (complexity < 10 && reuse >= 2)  score += 2.0
-    else if (complexity < 10)           score += 0.2
-    else if (complexity < 20 && reuse >= 2) score += 0.5
-    else if (complexity >= 20 && reuse < 2) score -= 1.5
-    else                                score -= 0.5
+    else if (complexity < 10 && reuse >= 2)   score += 2.0
+    else if (complexity < 10)                 score += 0.2
+    else if (complexity < 20 && reuse >= 2)   score += 0.5
+    else if (complexity >= 20 && reuse < 2)   score -= 1.5
+    else                                      score -= 0.5
   }
   const raw = 5 + score / nodes.length * 3
 
-  const goldFiles  = nodes.filter(n=>(n.reactivityScore||0)<10 && (m.inDeg[n.id]||0)>=2)
+  const goldFiles  = nodes.filter(n=>
+    ((n.reactivityScore||0)<10 && (m.inDeg[n.id]||0)>=2) ||
+    (n.type === 'config' && (m.inDeg[n.id]||0)>=1))
   const riskFiles  = nodes.filter(n=>(n.reactivityScore||0)>=20 && (m.inDeg[n.id]||0)<2)
   const notes = []
   if (goldFiles.length) notes.push(`${goldFiles.length} simple, widely-shared file(s): ${goldFiles.slice(0,3).map(n=>n.name).join(', ')}`)

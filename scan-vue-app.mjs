@@ -1,4 +1,9 @@
 #!/usr/bin/env node
+/* ─────────────────────────────────────────────
+   File: scan-vue-app.mjs
+   App Version: 1.0.0 | File Version: 1.1.0
+   Last Modified: 2026-03-28
+   ───────────────────────────────────────────── */
 /**
  * scan-vue-app.mjs
  * Scans a Vue 3 / Vite project and outputs vue-analysis.json for the visualizer.
@@ -351,6 +356,48 @@ function classifyFile(p) {
   return 'other'
 }
 
+// ─── Content-based classifier (refines 'other' using extracted data) ─────────
+
+function classifyByContent(node) {
+  if (node.type !== 'other') return node.type
+
+  const ext   = path.extname(node.path)
+  const isVue = ext === '.vue'
+  const isJs  = ['.js', '.mjs', '.ts'].includes(ext)
+
+  // Any .vue file not already classified by path → component
+  if (isVue) return 'component'
+
+  if (isJs) {
+    // Composable: use* naming + Vue reactivity or composable-shaped export
+    const hasUsePrefix = /^use[A-Z]/.test(node.name)
+    const hasUseFn     = (node.functions ?? []).some(f => /^use[A-Z]/.test(f.name))
+    const hasRefs      = (node.refs?.length ?? 0) > 0
+    const hasReactives = (node.reactives?.length ?? 0) > 0
+    if ((hasUsePrefix || hasUseFn) && (hasRefs || hasReactives || hasUseFn)) {
+      return 'composable'
+    }
+
+    // Config/data: no functions, no reactivity — pure exported data
+    const noFns   = (node.functions?.length ?? 0) === 0
+    const noState = !hasRefs && !hasReactives
+      && (node.computeds?.length ?? 0) === 0
+      && (node.watches?.length ?? 0) === 0
+      && (node.watchEffects?.length ?? 0) === 0
+      && (node.lifecycleHooks?.length ?? 0) === 0
+    if (noFns && noState) return 'config'
+
+    // Service/utility: functions but no Vue reactive state
+    if (!hasRefs && !hasReactives
+      && (node.computeds?.length ?? 0) === 0
+      && (node.lifecycleHooks?.length ?? 0) === 0) {
+      return 'service'
+    }
+  }
+
+  return 'other'
+}
+
 // ─── Reactivity score (drives node size) ─────────────────────────────────────
 
 function reactivityScore(node) {
@@ -414,6 +461,7 @@ function scanFile(filePath) {
       charCount,
     }
   }
+  node.type = classifyByContent(node)
   node.reactivityScore = reactivityScore(node)
   return node
 }
@@ -500,7 +548,7 @@ function buildEdges(nodes) {
 
 function buildSummary(nodes, edges) {
   const counts = { view: 0, component: 0, composable: 0, service: 0,
-                   store: 0, router: 0, main: 0, layout: 0, other: 0 }
+                   store: 0, router: 0, main: 0, layout: 0, config: 0, other: 0 }
   let totalRefs = 0, totalComputeds = 0, totalWatches = 0, totalHooks = 0,
       totalSubs = 0, totalNotify = 0,
       totalLines = 0, totalScriptLines = 0, totalTemplateLines = 0,

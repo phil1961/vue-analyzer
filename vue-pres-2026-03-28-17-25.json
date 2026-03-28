@@ -1,0 +1,2457 @@
+{
+  "version": 3,
+  "savedAt": "2026-03-28T17:25:54.591Z",
+  "sourceFile": "src",
+  "layoutMode": "hierarchy",
+  "viewport": {
+    "x": 0,
+    "y": 0,
+    "scale": 1
+  },
+  "visibleTypes": [
+    "component",
+    "config",
+    "service",
+    "main",
+    "composable"
+  ],
+  "hiddenNodes": [],
+  "nodePositions": {
+    "src/AccessDenied.vue": {
+      "x": 537.2249999999999,
+      "y": 684
+    },
+    "src/App.vue": {
+      "x": 537.2249999999999,
+      "y": 244
+    },
+    "src/dashboards/dashboard1Map.js": {
+      "x": 1619.0500000000002,
+      "y": 202
+    },
+    "src/dashboards/dashboard2Map.js": {
+      "x": 1834.0500000000002,
+      "y": 376
+    },
+    "src/dashboards/dashboard3Map.js": {
+      "x": 1834.0500000000002,
+      "y": 464
+    },
+    "src/dashboards/dashboard4Map.js": {
+      "x": 1834.0500000000002,
+      "y": 552
+    },
+    "src/DashboardShell.vue": {
+      "x": 537.2249999999999,
+      "y": 68
+    },
+    "src/DashboardWrapper.vue": {
+      "x": 537.2249999999999,
+      "y": 772
+    },
+    "src/DataChart.vue": {
+      "x": 537.2249999999999,
+      "y": 332
+    },
+    "src/dataLoader.js": {
+      "x": 1386.775,
+      "y": 332
+    },
+    "src/DocsViewer.vue": {
+      "x": 537.2249999999999,
+      "y": 596
+    },
+    "src/fieldMapUtils.js": {
+      "x": 1401.775,
+      "y": 552
+    },
+    "src/FilterPanel.vue": {
+      "x": 537.2249999999999,
+      "y": 508
+    },
+    "src/KpiCards.vue": {
+      "x": 537.2249999999999,
+      "y": 420
+    },
+    "src/LoggedOut.vue": {
+      "x": 537.2249999999999,
+      "y": 860
+    },
+    "src/main.js": {
+      "x": 104.94999999999993,
+      "y": 508
+    },
+    "src/NavBar.vue": {
+      "x": 537.2249999999999,
+      "y": 948
+    },
+    "src/RecordTable.vue": {
+      "x": 374.2249999999999,
+      "y": 179
+    },
+    "src/siteConfig.js": {
+      "x": 1834.0500000000002,
+      "y": 640
+    },
+    "src/themes.js": {
+      "x": 1834.0500000000002,
+      "y": 728
+    },
+    "src/useAuth.js": {
+      "x": 986.5,
+      "y": 326
+    },
+    "src/useDashboardData.js": {
+      "x": 969.5,
+      "y": 508
+    },
+    "src/useTheme.js": {
+      "x": 969.5,
+      "y": 596
+    }
+  },
+  "analysisData": {
+    "meta": {
+      "scannedAt": "2026-03-28T17:09:34.784Z",
+      "rootDir": "src",
+      "fileCount": 23,
+      "edgeCount": 43
+    },
+    "summary": {
+      "filesByType": {
+        "view": 0,
+        "component": 11,
+        "composable": 3,
+        "service": 2,
+        "store": 0,
+        "router": 0,
+        "main": 1,
+        "layout": 0,
+        "config": 6,
+        "other": 0
+      },
+      "totalRefs": 22,
+      "totalComputeds": 22,
+      "totalWatches": 0,
+      "totalHooks": 3,
+      "totalSubs": 0,
+      "totalNotify": 0,
+      "totalLines": 2536,
+      "totalScriptLines": 1668,
+      "totalTemplateLines": 635,
+      "totalFunctions": 45,
+      "totalChars": 81410,
+      "edgesByType": {
+        "import": 30,
+        "template-usage": 10,
+        "composable-usage": 3
+      }
+    },
+    "nodes": [
+      {
+        "id": "src/AccessDenied.vue",
+        "path": "src/AccessDenied.vue",
+        "name": "AccessDenied",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 8
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "reason"
+        ],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 72,
+          "scriptLines": 7,
+          "templateLines": 58,
+          "functionCount": 0,
+          "charCount": 2114
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/App.vue",
+        "path": "src/App.vue",
+        "name": "App",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ ref, computed, onMounted }",
+            "from": "vue",
+            "line": 8
+          },
+          {
+            "what": "NavBar",
+            "from": "./NavBar.vue",
+            "line": 9
+          },
+          {
+            "what": "DocsViewer",
+            "from": "./DocsViewer.vue",
+            "line": 10
+          },
+          {
+            "what": "DashboardWrapper",
+            "from": "./DashboardWrapper.vue",
+            "line": 11
+          },
+          {
+            "what": "AccessDenied",
+            "from": "./AccessDenied.vue",
+            "line": 12
+          },
+          {
+            "what": "LoggedOut",
+            "from": "./LoggedOut.vue",
+            "line": 13
+          },
+          {
+            "what": "{ useAuth }",
+            "from": "./useAuth.js",
+            "line": 14
+          },
+          {
+            "what": "{ useTheme }",
+            "from": "./useTheme.js",
+            "line": 15
+          },
+          {
+            "what": "{ siteConfig, dashboards, docs }",
+            "from": "./siteConfig.js",
+            "line": 16
+          }
+        ],
+        "refs": [
+          {
+            "name": "currentView",
+            "initialValue": "'dashboard'",
+            "line": 28
+          },
+          {
+            "name": "currentDashboard",
+            "initialValue": "'dashboard1'",
+            "line": 29
+          },
+          {
+            "name": "currentDoc",
+            "initialValue": "docs.default",
+            "line": 30
+          }
+        ],
+        "reactives": [],
+        "computeds": [
+          {
+            "name": "activeConfig",
+            "line": 46
+          }
+        ],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [
+          {
+            "hook": "onMounted",
+            "isAsync": false,
+            "line": 20
+          },
+          {
+            "hook": "onMounted",
+            "isAsync": false,
+            "line": 25
+          }
+        ],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [
+          {
+            "name": "useTheme",
+            "line": 19
+          },
+          {
+            "name": "useAuth",
+            "line": 24
+          }
+        ],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "switchDashboard",
+            "isAsync": false,
+            "line": 32
+          },
+          {
+            "name": "goToDocs",
+            "isAsync": false,
+            "line": 37
+          },
+          {
+            "name": "goToDashboard",
+            "isAsync": false,
+            "line": 42
+          }
+        ],
+        "template": {
+          "components": [
+            "LoggedOut",
+            "AccessDenied",
+            "NavBar",
+            "DocsViewer",
+            "DashboardWrapper"
+          ],
+          "propFunctions": [
+            {
+              "prop": "reason",
+              "value": "denyReason"
+            },
+            {
+              "prop": "dashboards",
+              "value": "dashboards"
+            },
+            {
+              "prop": "docs",
+              "value": "docs"
+            },
+            {
+              "prop": "current",
+              "value": "currentDashboard"
+            },
+            {
+              "prop": "current-view",
+              "value": "currentView"
+            },
+            {
+              "prop": "doc",
+              "value": "currentDoc"
+            },
+            {
+              "prop": "key",
+              "value": "currentDashboard"
+            },
+            {
+              "prop": "config",
+              "value": "activeConfig"
+            }
+          ],
+          "vModels": [],
+          "events": [
+            {
+              "event": "login",
+              "handler": "verify"
+            },
+            {
+              "event": "switch",
+              "handler": "switchDashboard"
+            },
+            {
+              "event": "go-docs",
+              "handler": "goToDocs()"
+            },
+            {
+              "event": "logout",
+              "handler": "logout"
+            },
+            {
+              "event": "go-dashboard",
+              "handler": "goToDashboard"
+            },
+            {
+              "event": "go-doc",
+              "handler": "goToDocs"
+            },
+            {
+              "event": "go-docs",
+              "handler": "goToDocs"
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 106,
+          "scriptLines": 44,
+          "templateLines": 55,
+          "functionCount": 3,
+          "charCount": 2788
+        },
+        "reactivityScore": 10
+      },
+      {
+        "id": "src/dashboards/dashboard1Map.js",
+        "path": "src/dashboards/dashboard1Map.js",
+        "name": "dashboard1Map",
+        "type": "config",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 39,
+          "scriptLines": 39,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 1435
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/dashboards/dashboard2Map.js",
+        "path": "src/dashboards/dashboard2Map.js",
+        "name": "dashboard2Map",
+        "type": "config",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 45,
+          "scriptLines": 45,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 1867
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/dashboards/dashboard3Map.js",
+        "path": "src/dashboards/dashboard3Map.js",
+        "name": "dashboard3Map",
+        "type": "config",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 43,
+          "scriptLines": 43,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 1694
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/dashboards/dashboard4Map.js",
+        "path": "src/dashboards/dashboard4Map.js",
+        "name": "dashboard4Map",
+        "type": "config",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 40,
+          "scriptLines": 40,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 1482
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/DashboardShell.vue",
+        "path": "src/DashboardShell.vue",
+        "name": "DashboardShell",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ ref, computed, onMounted }",
+            "from": "vue",
+            "line": 8
+          },
+          {
+            "what": "FilterPanel",
+            "from": "./FilterPanel.vue",
+            "line": 9
+          },
+          {
+            "what": "KpiCards",
+            "from": "./KpiCards.vue",
+            "line": 10
+          },
+          {
+            "what": "DataChart",
+            "from": "./DataChart.vue",
+            "line": 11
+          },
+          {
+            "what": "RecordTable",
+            "from": "./RecordTable.vue",
+            "line": 12
+          },
+          {
+            "what": "Button",
+            "from": "primevue/button",
+            "line": 13
+          }
+        ],
+        "refs": [
+          {
+            "name": "activeFilters",
+            "initialValue": "{}",
+            "line": 37
+          },
+          {
+            "name": "filtersCollapsed",
+            "initialValue": "false",
+            "line": 42
+          },
+          {
+            "name": "selectedRow",
+            "initialValue": "null",
+            "line": 43
+          }
+        ],
+        "reactives": [],
+        "computeds": [
+          {
+            "name": "primaryDimension",
+            "line": 46
+          },
+          {
+            "name": "selectionLabel",
+            "line": 55
+          },
+          {
+            "name": "chartData",
+            "line": 61
+          },
+          {
+            "name": "dynamicOptions",
+            "line": 73
+          },
+          {
+            "name": "dateBounds",
+            "line": 90
+          },
+          {
+            "name": "filteredData",
+            "line": 104
+          }
+        ],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [
+          {
+            "hook": "onMounted",
+            "isAsync": false,
+            "line": 39
+          }
+        ],
+        "props": [
+          "allData"
+        ],
+        "emits": [
+          "go-docs"
+        ],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "onFiltersChanged",
+            "isAsync": false,
+            "line": 67
+          }
+        ],
+        "template": {
+          "components": [
+            "FilterPanel",
+            "KpiCards",
+            "DataChart",
+            "RecordTable"
+          ],
+          "propFunctions": [
+            {
+              "prop": "loading",
+              "value": "loading"
+            },
+            {
+              "prop": "filterable-fields",
+              "value": "filterableFields"
+            },
+            {
+              "prop": "dynamic-options",
+              "value": "dynamicOptions"
+            },
+            {
+              "prop": "date-bounds",
+              "value": "dateBounds"
+            },
+            {
+              "prop": "collapsed",
+              "value": "filtersCollapsed"
+            },
+            {
+              "prop": "data",
+              "value": "filteredData"
+            },
+            {
+              "prop": "field-map",
+              "value": "fieldMap"
+            },
+            {
+              "prop": "measure-fields",
+              "value": "measureFields"
+            },
+            {
+              "prop": "labels",
+              "value": "kpiLabels"
+            },
+            {
+              "prop": "data",
+              "value": "chartData"
+            },
+            {
+              "prop": "field-map",
+              "value": "fieldMap"
+            },
+            {
+              "prop": "measure-fields",
+              "value": "measureFields"
+            },
+            {
+              "prop": "data",
+              "value": "filteredData"
+            },
+            {
+              "prop": "field-map",
+              "value": "fieldMap"
+            },
+            {
+              "prop": "measure-fields",
+              "value": "measureFields"
+            },
+            {
+              "prop": "table-fields",
+              "value": "tableFields"
+            },
+            {
+              "prop": "show-totals",
+              "value": "showTableTotals"
+            },
+            {
+              "prop": "selection",
+              "value": "selectedRow"
+            }
+          ],
+          "vModels": [],
+          "events": [
+            {
+              "event": "click",
+              "handler": "fetchAll"
+            },
+            {
+              "event": "change",
+              "handler": "onFiltersChanged"
+            },
+            {
+              "event": "toggle-collapse",
+              "handler": "filtersCollapsed = !filtersCollapsed"
+            },
+            {
+              "event": "update:selection",
+              "handler": "selectedRow = $event"
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 231,
+          "scriptLines": 132,
+          "templateLines": 86,
+          "functionCount": 1,
+          "charCount": 7708
+        },
+        "reactivityScore": 19
+      },
+      {
+        "id": "src/DashboardWrapper.vue",
+        "path": "src/DashboardWrapper.vue",
+        "name": "DashboardWrapper",
+        "type": "component",
+        "imports": [
+          {
+            "what": "DashboardShell",
+            "from": "./DashboardShell.vue",
+            "line": 8
+          },
+          {
+            "what": "{ useDashboardData }",
+            "from": "./useDashboardData.js",
+            "line": 9
+          },
+          {
+            "what": "{ resolveFieldMap, measureFields, tableFields, filterableFields }",
+            "from": "./fieldMapUtils.js",
+            "line": 10
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "config"
+        ],
+        "emits": [
+          "go-docs"
+        ],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [
+          {
+            "name": "useDashboardData",
+            "line": 22
+          }
+        ],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [
+            "DashboardShell"
+          ],
+          "propFunctions": [
+            {
+              "prop": "all-data",
+              "value": "allData"
+            },
+            {
+              "prop": "loading",
+              "value": "loading"
+            },
+            {
+              "prop": "error",
+              "value": "error"
+            },
+            {
+              "prop": "data-source",
+              "value": "dataSource"
+            },
+            {
+              "prop": "cached-at",
+              "value": "cachedAt"
+            },
+            {
+              "prop": "fetch-all",
+              "value": "fetchAll"
+            },
+            {
+              "prop": "field-map",
+              "value": "fm"
+            }
+          ],
+          "vModels": [],
+          "events": [
+            {
+              "event": "go-docs",
+              "handler": "emit("
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 46,
+          "scriptLines": 17,
+          "templateLines": 22,
+          "functionCount": 0,
+          "charCount": 1318
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/DataChart.vue",
+        "path": "src/DataChart.vue",
+        "name": "DataChart",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ computed, ref }",
+            "from": "vue",
+            "line": 8
+          },
+          {
+            "what": "Chart",
+            "from": "primevue/chart",
+            "line": 9
+          },
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 10
+          }
+        ],
+        "refs": [
+          {
+            "name": "bucket",
+            "initialValue": "'month'",
+            "line": 36
+          }
+        ],
+        "reactives": [],
+        "computeds": [
+          {
+            "name": "dateSource",
+            "line": 22
+          },
+          {
+            "name": "bucketLabel",
+            "line": 59
+          },
+          {
+            "name": "chartData",
+            "line": 65
+          },
+          {
+            "name": "chartOptions",
+            "line": 107
+          }
+        ],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "data"
+        ],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "label",
+            "isAsync": false,
+            "line": 18
+          },
+          {
+            "name": "bucketKey",
+            "isAsync": false,
+            "line": 44
+          }
+        ],
+        "template": {
+          "components": [
+            "Chart"
+          ],
+          "propFunctions": [
+            {
+              "prop": "data",
+              "value": "chartData"
+            },
+            {
+              "prop": "options",
+              "value": "chartOptions"
+            }
+          ],
+          "vModels": [],
+          "events": [
+            {
+              "event": "click",
+              "handler": "bucket = opt.value"
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 155,
+          "scriptLines": 121,
+          "templateLines": 27,
+          "functionCount": 2,
+          "charCount": 4707
+        },
+        "reactivityScore": 10
+      },
+      {
+        "id": "src/dataLoader.js",
+        "path": "src/dataLoader.js",
+        "name": "dataLoader",
+        "type": "service",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "parseCsv",
+            "isAsync": false,
+            "line": 16
+          },
+          {
+            "name": "splitRow",
+            "isAsync": false,
+            "line": 63
+          },
+          {
+            "name": "autoType",
+            "isAsync": false,
+            "line": 94
+          },
+          {
+            "name": "lowercaseKeys",
+            "isAsync": false,
+            "line": 105
+          },
+          {
+            "name": "ensureIds",
+            "isAsync": false,
+            "line": 117
+          },
+          {
+            "name": "toIsoDate",
+            "isAsync": false,
+            "line": 145
+          },
+          {
+            "name": "pad",
+            "isAsync": false,
+            "line": 200
+          },
+          {
+            "name": "normalizeDates",
+            "isAsync": false,
+            "line": 210
+          },
+          {
+            "name": "ensureTotals",
+            "isAsync": false,
+            "line": 235
+          },
+          {
+            "name": "loadData",
+            "isAsync": true,
+            "line": 269
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 292,
+          "scriptLines": 292,
+          "templateLines": 0,
+          "functionCount": 10,
+          "charCount": 8555
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/DocsViewer.vue",
+        "path": "src/DocsViewer.vue",
+        "name": "DocsViewer",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ ref, computed, watch }",
+            "from": "vue",
+            "line": 8
+          }
+        ],
+        "refs": [
+          {
+            "name": "content",
+            "initialValue": "''",
+            "line": 16
+          },
+          {
+            "name": "error",
+            "initialValue": "null",
+            "line": 17
+          }
+        ],
+        "reactives": [],
+        "computeds": [
+          {
+            "name": "loaders",
+            "line": 19
+          }
+        ],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "doc"
+        ],
+        "emits": [
+          "go-dashboard",
+          "go-doc"
+        ],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "renderMarkdown",
+            "isAsync": false,
+            "line": 26
+          },
+          {
+            "name": "inline",
+            "isAsync": false,
+            "line": 129
+          },
+          {
+            "name": "renderTable",
+            "isAsync": false,
+            "line": 137
+          },
+          {
+            "name": "escapeHtml",
+            "isAsync": false,
+            "line": 148
+          },
+          {
+            "name": "loadDoc",
+            "isAsync": true,
+            "line": 157
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 240,
+          "scriptLines": 165,
+          "templateLines": 44,
+          "functionCount": 5,
+          "charCount": 8647
+        },
+        "reactivityScore": 6
+      },
+      {
+        "id": "src/fieldMapUtils.js",
+        "path": "src/fieldMapUtils.js",
+        "name": "fieldMapUtils",
+        "type": "service",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "titleCase",
+            "isAsync": false,
+            "line": 10
+          },
+          {
+            "name": "resolveFieldMap",
+            "isAsync": false,
+            "line": 18
+          },
+          {
+            "name": "label",
+            "isAsync": false,
+            "line": 35
+          },
+          {
+            "name": "measureFields",
+            "isAsync": false,
+            "line": 39
+          },
+          {
+            "name": "tableFields",
+            "isAsync": false,
+            "line": 43
+          },
+          {
+            "name": "filterableFields",
+            "isAsync": false,
+            "line": 47
+          },
+          {
+            "name": "fieldByRole",
+            "isAsync": false,
+            "line": 53
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 57,
+          "scriptLines": 57,
+          "templateLines": 0,
+          "functionCount": 7,
+          "charCount": 1926
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/FilterPanel.vue",
+        "path": "src/FilterPanel.vue",
+        "name": "FilterPanel",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ reactive, watch, computed }",
+            "from": "vue",
+            "line": 8
+          },
+          {
+            "what": "DatePicker",
+            "from": "primevue/datepicker",
+            "line": 9
+          },
+          {
+            "what": "ListBox",
+            "from": "primevue/listbox",
+            "line": 10
+          },
+          {
+            "what": "Button",
+            "from": "primevue/button",
+            "line": 11
+          }
+        ],
+        "refs": [],
+        "reactives": [
+          {
+            "name": "filters",
+            "line": 32
+          }
+        ],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "filterableFields"
+        ],
+        "emits": [
+          "change",
+          "toggle-collapse"
+        ],
+        "emitCalls": [
+          {
+            "event": "change",
+            "line": 38
+          },
+          {
+            "event": "change",
+            "line": 49
+          },
+          {
+            "event": "change",
+            "line": 55
+          },
+          {
+            "event": "change",
+            "line": 75
+          },
+          {
+            "event": "change",
+            "line": 93
+          }
+        ],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "buildFilters",
+            "isAsync": false,
+            "line": 22
+          },
+          {
+            "name": "onFilterChange",
+            "isAsync": false,
+            "line": 54
+          },
+          {
+            "name": "clearFilters",
+            "isAsync": false,
+            "line": 58
+          },
+          {
+            "name": "clearField",
+            "isAsync": false,
+            "line": 78
+          },
+          {
+            "name": "isFieldDirty",
+            "isAsync": false,
+            "line": 96
+          },
+          {
+            "name": "getOptions",
+            "isAsync": false,
+            "line": 112
+          }
+        ],
+        "template": {
+          "components": [
+            "DatePicker"
+          ],
+          "propFunctions": [],
+          "vModels": [
+            "filters[`${f.key}From`]",
+            "filters[`${f.key}To`]"
+          ],
+          "events": [
+            {
+              "event": "click",
+              "handler": "emit("
+            },
+            {
+              "event": "date-select",
+              "handler": "onFilterChange"
+            },
+            {
+              "event": "date-select",
+              "handler": "onFilterChange"
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 323,
+          "scriptLines": 109,
+          "templateLines": 92,
+          "functionCount": 6,
+          "charCount": 10607
+        },
+        "reactivityScore": 7
+      },
+      {
+        "id": "src/KpiCards.vue",
+        "path": "src/KpiCards.vue",
+        "name": "KpiCards",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ computed }",
+            "from": "vue",
+            "line": 8
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [
+          {
+            "name": "totalSource",
+            "line": 29
+          },
+          {
+            "name": "totalRecords",
+            "line": 34
+          },
+          {
+            "name": "totalMeasures",
+            "line": 36
+          },
+          {
+            "name": "avgPerRecord",
+            "line": 42
+          },
+          {
+            "name": "topMeasure",
+            "line": 46
+          }
+        ],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "data"
+        ],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "label",
+            "isAsync": false,
+            "line": 24
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 82,
+          "scriptLines": 50,
+          "templateLines": 25,
+          "functionCount": 1,
+          "charCount": 3215
+        },
+        "reactivityScore": 10
+      },
+      {
+        "id": "src/LoggedOut.vue",
+        "path": "src/LoggedOut.vue",
+        "name": "LoggedOut",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 8
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [
+          "login"
+        ],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [
+            {
+              "event": "mouseenter",
+              "handler": "$event.target.style.opacity = "
+            },
+            {
+              "event": "mouseleave",
+              "handler": "$event.target.style.opacity = "
+            },
+            {
+              "event": "click",
+              "handler": "emit("
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 60,
+          "scriptLines": 5,
+          "templateLines": 48,
+          "functionCount": 0,
+          "charCount": 1559
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/main.js",
+        "path": "src/main.js",
+        "name": "main",
+        "type": "main",
+        "imports": [
+          {
+            "what": "{ createApp }",
+            "from": "vue",
+            "line": 4
+          },
+          {
+            "what": "App",
+            "from": "./App.vue",
+            "line": 5
+          },
+          {
+            "what": "PrimeVue",
+            "from": "primevue/config",
+            "line": 6
+          },
+          {
+            "what": "Aura",
+            "from": "@primevue/themes/aura",
+            "line": 7
+          },
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 9
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 16,
+          "scriptLines": 16,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 382
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/NavBar.vue",
+        "path": "src/NavBar.vue",
+        "name": "NavBar",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 8
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "dashboards",
+          "docs"
+        ],
+        "emits": [
+          "switch",
+          "go-docs",
+          "logout"
+        ],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "isActiveTab",
+            "isAsync": false,
+            "line": 20
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [
+            {
+              "event": "click",
+              "handler": "emit("
+            },
+            {
+              "event": "click",
+              "handler": "emit("
+            },
+            {
+              "event": "mouseenter",
+              "handler": "$event.target.style.color = "
+            },
+            {
+              "event": "mouseleave",
+              "handler": "$event.target.style.color = "
+            },
+            {
+              "event": "click",
+              "handler": "emit("
+            }
+          ],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 142,
+          "scriptLines": 17,
+          "templateLines": 118,
+          "functionCount": 1,
+          "charCount": 4748
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/RecordTable.vue",
+        "path": "src/RecordTable.vue",
+        "name": "RecordTable",
+        "type": "component",
+        "imports": [
+          {
+            "what": "{ computed, ref }",
+            "from": "vue",
+            "line": 8
+          },
+          {
+            "what": "{ FilterMatchMode }",
+            "from": "@primevue/core/api",
+            "line": 9
+          },
+          {
+            "what": "DataTable",
+            "from": "primevue/datatable",
+            "line": 10
+          },
+          {
+            "what": "Column",
+            "from": "primevue/column",
+            "line": 11
+          },
+          {
+            "what": "InputText",
+            "from": "primevue/inputtext",
+            "line": 12
+          },
+          {
+            "what": "Button",
+            "from": "primevue/button",
+            "line": 13
+          },
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 14
+          }
+        ],
+        "refs": [
+          {
+            "name": "tableFilters",
+            "initialValue": "{\n  global: { value: '', matchMode: FilterMatchMode.CONTAINS",
+            "line": 36
+          },
+          {
+            "name": "dt",
+            "initialValue": "",
+            "line": 39
+          },
+          {
+            "name": "multiSortMeta",
+            "initialValue": "[]",
+            "line": 40
+          }
+        ],
+        "reactives": [],
+        "computeds": [
+          {
+            "name": "globalFilterFields",
+            "line": 55
+          },
+          {
+            "name": "totalKey",
+            "line": 62
+          },
+          {
+            "name": "totalSource",
+            "line": 66
+          },
+          {
+            "name": "visibleMeasureFields",
+            "line": 70
+          },
+          {
+            "name": "columnTotals",
+            "line": 78
+          }
+        ],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [
+          "data"
+        ],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "label",
+            "isAsync": false,
+            "line": 27
+          },
+          {
+            "name": "src",
+            "isAsync": false,
+            "line": 32
+          },
+          {
+            "name": "clearSort",
+            "isAsync": false,
+            "line": 42
+          },
+          {
+            "name": "onRowSelect",
+            "isAsync": false,
+            "line": 46
+          },
+          {
+            "name": "onRowUnselect",
+            "isAsync": false,
+            "line": 50
+          },
+          {
+            "name": "isMeasureOrTotal",
+            "isAsync": false,
+            "line": 74
+          }
+        ],
+        "template": {
+          "components": [
+            "InputText",
+            "DataTable",
+            "Column"
+          ],
+          "propFunctions": [
+            {
+              "prop": "filters",
+              "value": "tableFilters"
+            },
+            {
+              "prop": "globalFilterFields",
+              "value": "globalFilterFields"
+            },
+            {
+              "prop": "selection",
+              "value": "selection"
+            },
+            {
+              "prop": "metaKeySelection",
+              "value": "false"
+            },
+            {
+              "prop": "multiSortMeta",
+              "value": "multiSortMeta"
+            },
+            {
+              "prop": "key",
+              "value": "fieldKey"
+            }
+          ],
+          "vModels": [
+            "tableFilters.global.value",
+            "tableFilters",
+            "multiSortMeta"
+          ],
+          "events": [
+            {
+              "event": "click",
+              "handler": "emit("
+            },
+            {
+              "event": "click",
+              "handler": "clearSort"
+            },
+            {
+              "event": "click",
+              "handler": "dt.exportCSV()"
+            },
+            {
+              "event": "row-select",
+              "handler": "onRowSelect"
+            },
+            {
+              "event": "row-unselect",
+              "handler": "onRowUnselect"
+            }
+          ],
+          "templateRefs": [
+            "dt"
+          ]
+        },
+        "meta": {
+          "lineCount": 160,
+          "scriptLines": 82,
+          "templateLines": 60,
+          "functionCount": 6,
+          "charCount": 4456
+        },
+        "reactivityScore": 16
+      },
+      {
+        "id": "src/siteConfig.js",
+        "path": "src/siteConfig.js",
+        "name": "siteConfig",
+        "type": "config",
+        "imports": [
+          {
+            "what": "* as docsConfig",
+            "from": "../docs/config.js",
+            "line": 8
+          },
+          {
+            "what": "* as config1",
+            "from": "./dashboards/dashboard1Map.js",
+            "line": 9
+          },
+          {
+            "what": "* as config2",
+            "from": "./dashboards/dashboard2Map.js",
+            "line": 10
+          },
+          {
+            "what": "* as config3",
+            "from": "./dashboards/dashboard3Map.js",
+            "line": 11
+          },
+          {
+            "what": "* as config4",
+            "from": "./dashboards/dashboard4Map.js",
+            "line": 12
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 81,
+          "scriptLines": 81,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 3030
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/themes.js",
+        "path": "src/themes.js",
+        "name": "themes",
+        "type": "config",
+        "imports": [],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [],
+        "provides": [],
+        "injects": [],
+        "functions": [],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 143,
+          "scriptLines": 143,
+          "templateLines": 0,
+          "functionCount": 0,
+          "charCount": 4101
+        },
+        "reactivityScore": 0
+      },
+      {
+        "id": "src/useAuth.js",
+        "path": "src/useAuth.js",
+        "name": "useAuth",
+        "type": "composable",
+        "imports": [
+          {
+            "what": "{ ref }",
+            "from": "vue",
+            "line": 11
+          },
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 12
+          }
+        ],
+        "refs": [
+          {
+            "name": "user",
+            "initialValue": "null",
+            "line": 15
+          },
+          {
+            "name": "denied",
+            "initialValue": "false",
+            "line": 16
+          },
+          {
+            "name": "loggedOut",
+            "initialValue": "false",
+            "line": 17
+          },
+          {
+            "name": "checking",
+            "initialValue": "true",
+            "line": 18
+          },
+          {
+            "name": "denyReason",
+            "initialValue": "''",
+            "line": 19
+          }
+        ],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [
+          {
+            "name": "useAuth",
+            "line": 14
+          }
+        ],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "useAuth",
+            "isAsync": false,
+            "line": 14
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 77,
+          "scriptLines": 77,
+          "templateLines": 0,
+          "functionCount": 1,
+          "charCount": 2473
+        },
+        "reactivityScore": 10
+      },
+      {
+        "id": "src/useDashboardData.js",
+        "path": "src/useDashboardData.js",
+        "name": "useDashboardData",
+        "type": "composable",
+        "imports": [
+          {
+            "what": "{ ref }",
+            "from": "vue",
+            "line": 9
+          },
+          {
+            "what": "{ loadData }",
+            "from": "./dataLoader.js",
+            "line": 10
+          }
+        ],
+        "refs": [
+          {
+            "name": "allData",
+            "initialValue": "[]",
+            "line": 13
+          },
+          {
+            "name": "loading",
+            "initialValue": "false",
+            "line": 14
+          },
+          {
+            "name": "error",
+            "initialValue": "null",
+            "line": 15
+          },
+          {
+            "name": "dataSource",
+            "initialValue": "null",
+            "line": 16
+          },
+          {
+            "name": "cachedAt",
+            "initialValue": "null",
+            "line": 17
+          }
+        ],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [
+          {
+            "name": "useDashboardData",
+            "line": 12
+          }
+        ],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "useDashboardData",
+            "isAsync": false,
+            "line": 12
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 56,
+          "scriptLines": 56,
+          "templateLines": 0,
+          "functionCount": 1,
+          "charCount": 1658
+        },
+        "reactivityScore": 10
+      },
+      {
+        "id": "src/useTheme.js",
+        "path": "src/useTheme.js",
+        "name": "useTheme",
+        "type": "composable",
+        "imports": [
+          {
+            "what": "* as themes",
+            "from": "./themes.js",
+            "line": 9
+          },
+          {
+            "what": "{ siteConfig }",
+            "from": "./siteConfig.js",
+            "line": 10
+          }
+        ],
+        "refs": [],
+        "reactives": [],
+        "computeds": [],
+        "watches": [],
+        "watchEffects": [],
+        "lifecycleHooks": [],
+        "props": [],
+        "emits": [],
+        "emitCalls": [],
+        "subscriptions": [],
+        "notifyListeners": [],
+        "composableUsage": [
+          {
+            "name": "useTheme",
+            "line": 12
+          }
+        ],
+        "provides": [],
+        "injects": [],
+        "functions": [
+          {
+            "name": "useTheme",
+            "isAsync": false,
+            "line": 12
+          }
+        ],
+        "template": {
+          "components": [],
+          "propFunctions": [],
+          "vModels": [],
+          "events": [],
+          "templateRefs": []
+        },
+        "meta": {
+          "lineCount": 30,
+          "scriptLines": 30,
+          "templateLines": 0,
+          "functionCount": 1,
+          "charCount": 940
+        },
+        "reactivityScore": 0
+      }
+    ],
+    "edges": [
+      {
+        "source": "src/AccessDenied.vue",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 8
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/NavBar.vue",
+        "type": "import",
+        "label": "NavBar",
+        "line": 9
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/DocsViewer.vue",
+        "type": "import",
+        "label": "DocsViewer",
+        "line": 10
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/DashboardWrapper.vue",
+        "type": "import",
+        "label": "DashboardWrapper",
+        "line": 11
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/AccessDenied.vue",
+        "type": "import",
+        "label": "AccessDenied",
+        "line": 12
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/LoggedOut.vue",
+        "type": "import",
+        "label": "LoggedOut",
+        "line": 13
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/useAuth.js",
+        "type": "import",
+        "label": "{ useAuth }",
+        "line": 14
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/useTheme.js",
+        "type": "import",
+        "label": "{ useTheme }",
+        "line": 15
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig, dashboards, docs }",
+        "line": 16
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/LoggedOut.vue",
+        "type": "template-usage",
+        "label": "<LoggedOut>"
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/AccessDenied.vue",
+        "type": "template-usage",
+        "label": "<AccessDenied>"
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/NavBar.vue",
+        "type": "template-usage",
+        "label": "<NavBar>"
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/DocsViewer.vue",
+        "type": "template-usage",
+        "label": "<DocsViewer>"
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/DashboardWrapper.vue",
+        "type": "template-usage",
+        "label": "<DashboardWrapper>"
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/useTheme.js",
+        "type": "composable-usage",
+        "label": "useTheme()",
+        "line": 19
+      },
+      {
+        "source": "src/App.vue",
+        "target": "src/useAuth.js",
+        "type": "composable-usage",
+        "label": "useAuth()",
+        "line": 24
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/FilterPanel.vue",
+        "type": "import",
+        "label": "FilterPanel",
+        "line": 9
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/KpiCards.vue",
+        "type": "import",
+        "label": "KpiCards",
+        "line": 10
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/DataChart.vue",
+        "type": "import",
+        "label": "DataChart",
+        "line": 11
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/RecordTable.vue",
+        "type": "import",
+        "label": "RecordTable",
+        "line": 12
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/FilterPanel.vue",
+        "type": "template-usage",
+        "label": "<FilterPanel>"
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/KpiCards.vue",
+        "type": "template-usage",
+        "label": "<KpiCards>"
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/DataChart.vue",
+        "type": "template-usage",
+        "label": "<DataChart>"
+      },
+      {
+        "source": "src/DashboardShell.vue",
+        "target": "src/RecordTable.vue",
+        "type": "template-usage",
+        "label": "<RecordTable>"
+      },
+      {
+        "source": "src/DashboardWrapper.vue",
+        "target": "src/DashboardShell.vue",
+        "type": "import",
+        "label": "DashboardShell",
+        "line": 8
+      },
+      {
+        "source": "src/DashboardWrapper.vue",
+        "target": "src/useDashboardData.js",
+        "type": "import",
+        "label": "{ useDashboardData }",
+        "line": 9
+      },
+      {
+        "source": "src/DashboardWrapper.vue",
+        "target": "src/fieldMapUtils.js",
+        "type": "import",
+        "label": "{ resolveFieldMap, measureFields, tableFields, filterableFie",
+        "line": 10
+      },
+      {
+        "source": "src/DashboardWrapper.vue",
+        "target": "src/DashboardShell.vue",
+        "type": "template-usage",
+        "label": "<DashboardShell>"
+      },
+      {
+        "source": "src/DashboardWrapper.vue",
+        "target": "src/useDashboardData.js",
+        "type": "composable-usage",
+        "label": "useDashboardData()",
+        "line": 22
+      },
+      {
+        "source": "src/DataChart.vue",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 10
+      },
+      {
+        "source": "src/LoggedOut.vue",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 8
+      },
+      {
+        "source": "src/main.js",
+        "target": "src/App.vue",
+        "type": "import",
+        "label": "App",
+        "line": 5
+      },
+      {
+        "source": "src/main.js",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 9
+      },
+      {
+        "source": "src/NavBar.vue",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 8
+      },
+      {
+        "source": "src/RecordTable.vue",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 14
+      },
+      {
+        "source": "src/siteConfig.js",
+        "target": "src/dashboards/dashboard1Map.js",
+        "type": "import",
+        "label": "* as config1",
+        "line": 9
+      },
+      {
+        "source": "src/siteConfig.js",
+        "target": "src/dashboards/dashboard2Map.js",
+        "type": "import",
+        "label": "* as config2",
+        "line": 10
+      },
+      {
+        "source": "src/siteConfig.js",
+        "target": "src/dashboards/dashboard3Map.js",
+        "type": "import",
+        "label": "* as config3",
+        "line": 11
+      },
+      {
+        "source": "src/siteConfig.js",
+        "target": "src/dashboards/dashboard4Map.js",
+        "type": "import",
+        "label": "* as config4",
+        "line": 12
+      },
+      {
+        "source": "src/useAuth.js",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 12
+      },
+      {
+        "source": "src/useDashboardData.js",
+        "target": "src/dataLoader.js",
+        "type": "import",
+        "label": "{ loadData }",
+        "line": 10
+      },
+      {
+        "source": "src/useTheme.js",
+        "target": "src/themes.js",
+        "type": "import",
+        "label": "* as themes",
+        "line": 9
+      },
+      {
+        "source": "src/useTheme.js",
+        "target": "src/siteConfig.js",
+        "type": "import",
+        "label": "{ siteConfig }",
+        "line": 10
+      }
+    ]
+  }
+}
