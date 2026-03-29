@@ -55,6 +55,9 @@ the same material.
 ```
 Scanning 18 files in ./src …
 
+  Path aliases detected:
+    @ → ./src
+
   🟢  AppLayout               [component  ]  score=4
   🟠  ReportFilterWidget      [component  ]  score=14
   🔴  Dashboard               [view       ]  score=31
@@ -64,7 +67,13 @@ Scanning 18 files in ./src …
    18 nodes  ·  24 edges
    Refs: 22  Computeds: 6  Watches: 4  Hooks: 11
    Subscriptions: 1  NotifyListeners: 8
+   Total lines: 2340  Script: 1680  Template: 520
+   Orphaned code: 5 item(s) across 3 file(s)
+   Functions: 42  Characters: 58,200
 ```
+
+The scanner auto-detects path aliases from `vite.config.*`,
+`tsconfig.json`, or `jsconfig.json` and uses them to resolve import edges.
 
 ### Reactivity score weights
 
@@ -77,13 +86,13 @@ Scanning 18 files in ./src …
 | Lifecycle hooks | ×1 |
 | `emit()` calls | ×1 |
 
-🟢 < 12 · 🟠 12–24 · 🔴 ≥ 25. A high score is a signal, not a verdict.
+🟢 < 10 · 🟠 10–19 · 🔴 ≥ 20. A high score is a signal, not a verdict.
 
 ---
 
 ## What the Scanner Detects
 
-Per `.vue`, `.js`, and `.mjs` file:
+Per `.vue`, `.js`, `.mjs`, `.ts`, and `.tsx` file:
 
 | Category | Details |
 |---|---|
@@ -94,13 +103,15 @@ Per `.vue`, `.js`, and `.mjs` file:
 | `watchEffect()` | Line |
 | Lifecycle hooks | Hook name, async flag, line |
 | `subscribe()` / `notifyListeners()` | Count and lines |
-| `emit()` calls | Event name, line |
+| `emit()` calls | Event name, line (script **and** template) |
 | `defineProps` / `defineEmits` | Extracted names |
+| `defineStore()` | Store ID, line (Pinia) |
 | Composable calls (`use*`) | Name and line |
 | `provide()` / `inject()` | Key and line |
 | Functions | Name, async flag, line |
 | Imports | What, from where, line |
 | Template | Components used, `:prop="fn"` bindings, `v-model`, event handlers, `ref=""` |
+| **Metadata** | Total lines, script lines, template lines, function count, character count |
 
 Both `<script setup>` and `<script>` sections are scanned and merged.
 
@@ -118,7 +129,23 @@ Both `<script setup>` and `<script>` sections are scanned and merged.
 | `/router/` | router |
 | `/layouts/` or `/layout/` | layout |
 | `main.js` / `main.mjs` | main |
-| anything else | other |
+| anything else | other (refined below) |
+
+### Content-Based Refinement
+
+After path-based classification, the scanner refines any file typed `other`
+using its extracted data:
+
+| Condition | Reclassified as |
+|---|---|
+| Has `defineStore()` call | store (Pinia) |
+| `.vue` file not matched by path | component |
+| `use*` naming + reactive state or composable-shaped exports | composable |
+| No functions, no reactivity — pure exported data | config |
+| Functions but no Vue reactive state | service |
+
+This means flat `src/` layouts without `views/` or `components/` folders
+still get meaningful type assignments.
 
 ---
 
@@ -147,6 +174,9 @@ interactive zones in the title bar:
 
 `r:` refs · `c:` computed · `w:` watches · `h:` hooks · `📡` pub/sub count ·
 `●N` reactivity score (green/amber/red) · `NNL` line count
+
+The floating info panel (ℹ) additionally shows: script lines, template
+lines, function count, and character count.
 
 ### Selection highlight
 
@@ -234,6 +264,7 @@ in a 2×3 grid. Best for inventory questions.
 | **📂 Load pres.** | Restore a saved presentation |
 | **Type toggles** | Show/hide entire node categories |
 | **Search box** | Dim non-matching nodes |
+| **📋 Report** | Download a detailed text report (`.txt`) |
 | **⭐ Rate app** | Run local quality assessment |
 | **? Help** | Toggle quick-reference dropdown |
 
@@ -253,11 +284,13 @@ in a 2×3 grid. Best for inventory questions.
 
 ## Sidebar Panels
 
-**Overview** — project-wide totals: files, edges, refs, computeds, watches,
-hooks, subscriptions, notifyListeners.
+**Overview** — project-wide totals: files, edges, total lines, script lines,
+template lines, functions, characters, refs, computeds, watches, hooks,
+subscriptions, notifyListeners, and orphaned code count.
 
 **Node Types** — color legend with per-type count. Click any row to toggle
-that type (same as header pills).
+that type (same as header pills). Types include: view, component, composable,
+service, store, router, layout, main, **config** (orange), and other.
 
 **Edge Types** — visual key: solid gray = import, dotted blue = template
 usage, solid amber = composable call, dashed purple = subscription chain.
@@ -265,6 +298,11 @@ usage, solid amber = composable call, dashed purple = subscription chain.
 **Orphaned Files** — files nothing imports. Entry points (`main`, `router`)
 are excluded. Click **zoom** to snap the viewport to that card and flash it
 amber. These are candidates for deletion.
+
+**Orphaned Code** — unused definitions detected by the scanner, grouped by
+file. Includes unused refs, computeds, reactives, functions, imports, emits
+defined but never fired, `provide()` keys nothing injects, and props no
+parent appears to pass. See the *Orphaned Code Detection* section below.
 
 **Hidden** — individually hidden nodes. Click any row to restore it.
 
@@ -314,6 +352,51 @@ that only recognise conventional patterns like abstract classes or plugin hooks.
 Results include a score card per dimension (1–10 with grade), a weighted
 overall score, a verdict label, and a 4-paragraph written analysis that
 names specific files and gives concrete recommendations.
+
+---
+
+## Orphaned Code Detection
+
+The scanner performs two levels of dead-code detection and writes the
+results into each node's `orphanedCode` array.
+
+### Intra-file (per-file)
+
+| Type | Rule |
+|---|---|
+| `ref` | Declared but never referenced elsewhere in script or template |
+| `computed` | Declared but never referenced |
+| `reactive` | Declared but never referenced |
+| `function` | Defined but never called (skips exported and returned functions) |
+| `import` | Imported name appears only once (the import line itself) |
+| `emit` | Listed in `defineEmits` but never `emit()`'d |
+
+### Cross-file
+
+| Type | Rule |
+|---|---|
+| `provide` | `provide('key')` in one file, but no file calls `inject('key')` |
+| `prop` | Declared in `defineProps` but no parent template passes it (checks both camelCase and kebab-case) |
+
+The visualizer's **Orphaned Code** sidebar panel groups these by file.
+
+---
+
+## Text Report (📋 Report)
+
+Downloads a plain-text analysis file
+(`vue-analysis-report-YYYY-MM-DD-HH-mm.txt`) with:
+
+1. **Project Summary** — totals for lines, script/template lines, functions,
+   characters, refs, computeds, watches, hooks, subs, notify listeners.
+2. **Files by Type** — count per category.
+3. **Dependency Edges** — count per edge type.
+4. **File Details Table** — name, type, score, lines, functions, refs,
+   computeds, watches, orphaned-code count.
+5. **Per-File Breakdown** — imports, functions, orphaned items, connections.
+6. **Highly Connected Files** — files with 5+ connections.
+
+No internet required — generated entirely from the loaded JSON.
 
 ---
 

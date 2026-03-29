@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* ─────────────────────────────────────────────
    File: scan-vue-app.mjs
-   App Version: 1.0.0 | File Version: 1.1.0
-   Last Modified: 2026-03-28
+   App Version: 1.0.0 | File Version: 1.4.0
+   Last Modified: 2026-03-29
    ───────────────────────────────────────────── */
 /**
  * scan-vue-app.mjs
@@ -29,7 +29,7 @@ function walk(dir, files = []) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory() && !['node_modules', '.git', 'dist', '__tests__'].includes(entry.name)) {
       walk(full, files)
-    } else if (entry.isFile() && /\.(vue|js|mjs)$/.test(entry.name)) {
+    } else if (entry.isFile() && /\.(vue|js|mjs|ts|tsx)$/.test(entry.name)) {
       files.push(full)
     }
   }
@@ -101,6 +101,7 @@ function analyzeScript(src, lineBase) {
     provides:        scanProvides(src, off),
     injects:         scanInjects(src, off),
     functions:       scanFunctions(src, off),
+    defineStores:    scanDefineStore(src, off),
   }
 }
 
@@ -110,6 +111,7 @@ function emptyScriptResult() {
     watches: [], watchEffects: [], lifecycleHooks: [], props: [],
     emits: [], emitCalls: [], subscriptions: [], notifyListeners: [],
     composableUsage: [], provides: [], injects: [], functions: [],
+    defineStores: [],
   }
 }
 
@@ -217,7 +219,7 @@ function scanEmits(src) {
 function scanEmitCalls(src, off) {
   return allMatches(
     src,
-    /\bemit\s*\(\s*['"](\w[\w-]*)['"]/,
+    /\$?emit\s*\(\s*['"](\w[\w-]*)['"]/,
     (m, ln) => ({ event: m[1], line: ln + off })
   )
 }
@@ -303,6 +305,14 @@ function scanFunctions(src, off) {
   })
 }
 
+function scanDefineStore(src, off) {
+  return allMatches(
+    src,
+    /\bdefineStore\s*\(\s*['"]([^'"]+)['"]/,
+    (m, ln) => ({ storeId: m[1], line: ln + off })
+  )
+}
+
 // ─── Template analyzer ────────────────────────────────────────────────────────
 
 const NATIVE_TAGS = new Set([
@@ -359,11 +369,14 @@ function classifyFile(p) {
 // ─── Content-based classifier (refines 'other' using extracted data) ─────────
 
 function classifyByContent(node) {
+  // Pinia store detection takes priority — even over path-based classification
+  if ((node.defineStores?.length ?? 0) > 0) return 'store'
+
   if (node.type !== 'other') return node.type
 
   const ext   = path.extname(node.path)
   const isVue = ext === '.vue'
-  const isJs  = ['.js', '.mjs', '.ts'].includes(ext)
+  const isJs  = ['.js', '.mjs', '.ts', '.tsx'].includes(ext)
 
   // Any .vue file not already classified by path → component
   if (isVue) return 'component'
@@ -396,6 +409,165 @@ function classifyByContent(node) {
   }
 
   return 'other'
+}
+
+// ─── Orphaned code detection (intra-file) ────────────────────────────────────
+
+function escapeRegex(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function countOccurrences(content, name) {
+  if (!name || name.length < 2) return Infinity  // skip tiny names to avoid noise
+  const re = new RegExp('\\b' + escapeRegex(name) + '\\b', 'g')
+  return (content.match(re) || []).length
+}
+
+/** Extract individual identifier names from an import `what` string */
+function parseImportNames(what) {
+  const names = []
+  // Remove braces and split
+  const cleaned = what.replace(/[{}]/g, ',')
+  for (const part of cleaned.split(',')) {
+    const trimmed = part.trim()
+    if (!trimmed) continue
+    // Handle "foo as bar" — the local name is bar
+    const asMatch = trimmed.match(/\w+\s+as\s+(\w+)/)
+    if (asMatch) { names.push(asMatch[1]); continue }
+    // Handle "* as ns"
+    const starMatch = trimmed.match(/\*\s+as\s+(\w+)/)
+    if (starMatch) { names.push(starMatch[1]); continue }
+    // Plain identifier
+    const plain = trimmed.match(/^(\w+)$/)
+    if (plain) names.push(plain[1])
+  }
+  return names
+}
+
+function detectIntraFileOrphans(node, raw) {
+  const orphans = []
+
+  // ── Unused refs ──
+  for (const r of (node.refs || [])) {
+    if (countOccurrences(raw, r.name) <= 1) {
+      orphans.push({ type: 'ref', name: r.name, line: r.line,
+        reason: 'never referenced in script or template' })
+    }
+  }
+
+  // ── Unused computeds ──
+  for (const c of (node.computeds || [])) {
+    if (countOccurrences(raw, c.name) <= 1) {
+      orphans.push({ type: 'computed', name: c.name, line: c.line,
+        reason: 'never referenced in script or template' })
+    }
+  }
+
+  // ── Unused reactives ──
+  for (const r of (node.reactives || [])) {
+    if (countOccurrences(raw, r.name) <= 1) {
+      orphans.push({ type: 'reactive', name: r.name, line: r.line,
+        reason: 'never referenced in script or template' })
+    }
+  }
+
+  // ── Unused functions ──
+  for (const f of (node.functions || [])) {
+    const count = countOccurrences(raw, f.name)
+    if (count <= 1) {
+      // Skip if the function is exported (used externally)
+      const exportRe = new RegExp('\\bexport\\b[^\\n]*\\b' + escapeRegex(f.name) + '\\b')
+      if (exportRe.test(raw)) continue
+      // Skip if the function appears in a return statement (exposed from composable/setup)
+      const returnRe = new RegExp('\\breturn\\b[^}]*\\b' + escapeRegex(f.name) + '\\b', 's')
+      if (returnRe.test(raw)) continue
+      orphans.push({ type: 'function', name: f.name, line: f.line,
+        reason: 'never called in script or template' })
+    }
+  }
+
+  // ── Unused imports ──
+  for (const imp of (node.imports || [])) {
+    const names = parseImportNames(imp.what)
+    for (const name of names) {
+      if (countOccurrences(raw, name) <= 1) {
+        orphans.push({ type: 'import', name, line: imp.line,
+          reason: `imported from '${imp.from}' but never used` })
+      }
+    }
+  }
+
+  // ── Emits defined but never emitted ──
+  const emittedEvents = new Set((node.emitCalls || []).map(e => e.event))
+  for (const emitName of (node.emits || [])) {
+    if (!emittedEvents.has(emitName)) {
+      orphans.push({ type: 'emit', name: emitName, line: null,
+        reason: 'defined in defineEmits but never emit()\'d' })
+    }
+  }
+
+  return orphans
+}
+
+// ─── Orphaned code detection (cross-file) ────────────────────────────────────
+
+function detectCrossFileOrphans(nodes) {
+  // Collect all inject keys across the project
+  const allInjectKeys = new Set()
+  for (const n of nodes) {
+    for (const inj of (n.injects || [])) allInjectKeys.add(inj.key)
+  }
+
+  // Collect all prop names passed in templates across the project
+  const allPassedProps = new Set()
+  for (const n of nodes) {
+    // From template propFunctions: :propName="..."
+    for (const pf of (n.template?.propFunctions || [])) {
+      allPassedProps.add(pf.prop)
+      // kebab → camel
+      allPassedProps.add(pf.prop.replace(/-(\w)/g, (_, c) => c.toUpperCase()))
+    }
+    // From template vModels
+    for (const vm of (n.template?.vModels || [])) {
+      allPassedProps.add('modelValue')
+    }
+    // From template events — these correspond to emits, not props
+  }
+
+  // Also scan raw templates for static prop patterns: propName="..." (non-bound)
+  for (const n of nodes) {
+    if (n._rawTemplate) {
+      const re = /\b([\w-]+)\s*=\s*["'][^"']*["']/g
+      let m
+      while ((m = re.exec(n._rawTemplate)) !== null) {
+        const prop = m[1]
+        allPassedProps.add(prop)
+        allPassedProps.add(prop.replace(/-(\w)/g, (_, c) => c.toUpperCase()))
+      }
+    }
+  }
+
+  for (const n of nodes) {
+    // ── Provides that nothing injects ──
+    for (const p of (n.provides || [])) {
+      if (!allInjectKeys.has(p.key)) {
+        n.orphanedCode.push({ type: 'provide', name: p.key, line: p.line,
+          reason: 'no file injects this key' })
+      }
+    }
+
+    // ── Props never passed by any parent ──
+    for (const propName of (n.props || [])) {
+      if (!allPassedProps.has(propName)) {
+        // Convert to kebab and check that too
+        const kebab = propName.replace(/([a-z])([A-Z])/g, '$1-$2').toLowerCase()
+        if (!allPassedProps.has(kebab)) {
+          n.orphanedCode.push({ type: 'prop', name: propName, line: null,
+            reason: 'no parent appears to pass this prop' })
+        }
+      }
+    }
+  }
 }
 
 // ─── Reactivity score (drives node size) ─────────────────────────────────────
@@ -440,6 +612,16 @@ function scanFile(filePath) {
     script = mergeResults(ssResult, sResult)
     tmpl   = analyzeTemplate(template)
 
+    // Also scan template for emit() calls (e.g. @click="emit('foo')")
+    if (template) {
+      const templateEmits = scanEmitCalls(template, 0)
+      // Deduplicate against script-found emits
+      const seen = new Set(script.emitCalls.map(e => e.event))
+      for (const te of templateEmits) {
+        if (!seen.has(te.event)) { script.emitCalls.push(te); seen.add(te.event) }
+      }
+    }
+
     // Count lines in each section (non-null only)
     if (scriptSetup) scriptLines += scriptSetup.split('\n').length
     if (s)           scriptLines += s.split('\n').length
@@ -463,24 +645,123 @@ function scanFile(filePath) {
   }
   node.type = classifyByContent(node)
   node.reactivityScore = reactivityScore(node)
+  node.orphanedCode = detectIntraFileOrphans(node, raw)
+
+  // Stash raw template for cross-file prop detection (stripped before output)
+  if (ext === '.vue') {
+    const tRe = /<template>([\s\S]*?)<\/template>/s
+    const tMatch = raw.match(tRe)
+    node._rawTemplate = tMatch ? tMatch[1] : null
+  }
+
   return node
+}
+
+// ─── Path alias detection ────────────────────────────────────────────────────
+
+function detectAliases(rootDir) {
+  const aliases = {}  // e.g. { '@': './src', '~': './src' }
+
+  // Try vite.config.js / vite.config.ts / vite.config.mjs
+  for (const name of ['vite.config.js', 'vite.config.ts', 'vite.config.mjs']) {
+    const fp = path.join(rootDir, name)
+    if (fs.existsSync(fp)) {
+      const src = fs.readFileSync(fp, 'utf8')
+      // Match patterns like:  '@': resolve(..., 'src')  or  '@': path.resolve(..., 'src')
+      const re = /['"](@|~|@\/?)['"]:\s*(?:resolve|path\.resolve)\s*\([^)]*['"]([^'"]+)['"]\s*\)/g
+      let m
+      while ((m = re.exec(src)) !== null) {
+        const alias = m[1].replace(/\/$/, '')  // normalize '@/' → '@'
+        const target = m[2]
+        aliases[alias] = './' + target.replace(/^\.\//, '')
+      }
+      // Also match simple string alias:  '@': './src'
+      const re2 = /['"](@|~|@\/?)['"]:\s*['"](\.[^'"]+)['"]/g
+      while ((m = re2.exec(src)) !== null) {
+        const alias = m[1].replace(/\/$/, '')
+        aliases[alias] = m[2]
+      }
+      break
+    }
+  }
+
+  // Try tsconfig.json / jsconfig.json paths
+  for (const name of ['tsconfig.json', 'jsconfig.json']) {
+    const fp = path.join(rootDir, name)
+    if (fs.existsSync(fp)) {
+      try {
+        // Strip comments (// and /* */) for JSON parsing
+        const raw = fs.readFileSync(fp, 'utf8')
+          .replace(/\/\/.*$/gm, '')
+          .replace(/\/\*[\s\S]*?\*\//g, '')
+        const cfg  = JSON.parse(raw)
+        const base = cfg.compilerOptions?.baseUrl || '.'
+        const paths = cfg.compilerOptions?.paths || {}
+        for (const [pattern, targets] of Object.entries(paths)) {
+          // pattern like "@/*" → alias "@", target like ["src/*"]
+          const alias  = pattern.replace(/\/?\*$/, '')
+          const target = (targets[0] || '').replace(/\/?\*$/, '')
+          if (alias && target) {
+            aliases[alias] = './' + path.posix.join(base, target).replace(/^\.\//, '')
+          }
+        }
+      } catch (_) { /* malformed config — skip */ }
+      break
+    }
+  }
+
+  // Default fallback: if no aliases found but SRC_DIR exists, map @ → SRC_DIR
+  if (!aliases['@'] && fs.existsSync(SRC_DIR)) {
+    aliases['@'] = SRC_DIR
+  }
+
+  return aliases
 }
 
 // ─── Edge builder ─────────────────────────────────────────────────────────────
 
-function buildEdges(nodes) {
+function buildEdges(nodes, aliases) {
   const byName  = Object.fromEntries(nodes.map(n => [n.name, n]))
   const byPath  = Object.fromEntries(nodes.map(n => [n.path, n]))
   const edges   = []
 
   function resolveImport(fromPath, importPath) {
-    if (!importPath.startsWith('.')) return null
-    const base = path.dirname(fromPath).replace(/\\/g, '/')
-    const rel  = path.posix.join(base, importPath)
-    for (const ext of ['', '.vue', '.js', '.mjs', '.ts']) {
-      if (byPath[rel + ext]) return byPath[rel + ext]
+    let resolved = null
+
+    if (importPath.startsWith('.')) {
+      // Relative import
+      const base = path.dirname(fromPath).replace(/\\/g, '/')
+      const rel  = path.posix.join(base, importPath)
+      for (const ext of ['', '.vue', '.js', '.mjs', '.ts', '.tsx']) {
+        if (byPath[rel + ext]) { resolved = byPath[rel + ext]; break }
+      }
+      // Try /index.* if bare directory
+      if (!resolved) {
+        for (const ext of ['/index.vue', '/index.js', '/index.ts', '/index.mjs']) {
+          if (byPath[rel + ext]) { resolved = byPath[rel + ext]; break }
+        }
+      }
+    } else {
+      // Try alias resolution
+      for (const [alias, target] of Object.entries(aliases)) {
+        const prefix = alias + '/'
+        if (importPath === alias || importPath.startsWith(prefix)) {
+          const rest = importPath === alias ? '' : importPath.slice(prefix.length)
+          const rel  = path.posix.join(target.replace(/\\/g, '/'), rest)
+          for (const ext of ['', '.vue', '.js', '.mjs', '.ts', '.tsx']) {
+            if (byPath[rel + ext]) { resolved = byPath[rel + ext]; break }
+          }
+          if (!resolved) {
+            for (const ext of ['/index.vue', '/index.js', '/index.ts', '/index.mjs']) {
+              if (byPath[rel + ext]) { resolved = byPath[rel + ext]; break }
+            }
+          }
+          break
+        }
+      }
     }
-    return null
+
+    return resolved
   }
 
   for (const node of nodes) {
@@ -572,10 +853,13 @@ function buildSummary(nodes, edges) {
   const edgeCounts = {}
   for (const e of edges) edgeCounts[e.type] = (edgeCounts[e.type] ?? 0) + 1
 
+  const totalOrphanedCode = nodes.reduce((s, n) => s + (n.orphanedCode?.length ?? 0), 0)
+
   return {
     filesByType: counts,
     totalRefs, totalComputeds, totalWatches, totalHooks, totalSubs, totalNotify,
     totalLines, totalScriptLines, totalTemplateLines, totalFunctions, totalChars,
+    totalOrphanedCode,
     edgesByType: edgeCounts,
   }
 }
@@ -590,6 +874,14 @@ if (!fs.existsSync(SRC_DIR)) {
 const files = walk(SRC_DIR)
 console.log(`\nScanning ${files.length} files in ${SRC_DIR} …\n`)
 
+const aliases = detectAliases('.')
+const aliasKeys = Object.keys(aliases)
+if (aliasKeys.length) {
+  console.log(`  Path aliases detected:`)
+  for (const [k, v] of Object.entries(aliases)) console.log(`    ${k} → ${v}`)
+  console.log('')
+}
+
 const nodes = []
 for (const f of files) {
   try {
@@ -603,7 +895,13 @@ for (const f of files) {
   }
 }
 
-const edges   = buildEdges(nodes)
+// Cross-file orphan detection (props never passed, provides never injected)
+detectCrossFileOrphans(nodes)
+
+// Strip internal-only fields before output
+for (const n of nodes) delete n._rawTemplate
+
+const edges   = buildEdges(nodes, aliases)
 const summary = buildSummary(nodes, edges)
 
 const output = {
@@ -620,9 +918,13 @@ const output = {
 
 fs.writeFileSync(OUTPUT, JSON.stringify(output, null, 2))
 
+const totalOrphans = nodes.reduce((s,n) => s + (n.orphanedCode?.length ?? 0), 0)
+const orphanFiles  = nodes.filter(n => (n.orphanedCode?.length ?? 0) > 0).length
+
 console.log(`\n✓  Wrote ${OUTPUT}`)
 console.log(`   ${nodes.length} nodes  ·  ${edges.length} edges`)
 console.log(`   Refs: ${summary.totalRefs}  Computeds: ${summary.totalComputeds}  Watches: ${summary.totalWatches}  Hooks: ${summary.totalHooks}`)
 console.log(`   Subscriptions: ${summary.totalSubs}  NotifyListeners: ${summary.totalNotify}`)
 console.log(`   Total lines: ${summary.totalLines}  Script: ${summary.totalScriptLines}  Template: ${summary.totalTemplateLines}`)
+console.log(`   Orphaned code: ${totalOrphans} item(s) across ${orphanFiles} file(s)`)
 console.log(`   Functions: ${summary.totalFunctions}  Characters: ${summary.totalChars.toLocaleString()}\n`)
