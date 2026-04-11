@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /* ─────────────────────────────────────────────
    File: scan-vue-app.mjs
-   App Version: 1.0.0 | File Version: 1.4.0
-   Last Modified: 2026-03-29
+   App Version: 1.0.0 | File Version: 1.5.0
+   Last Modified: 2026-04-11
    ───────────────────────────────────────────── */
 /**
  * scan-vue-app.mjs
@@ -51,6 +51,77 @@ function allMatches(content, regex, map) {
     if (result) out.push(result)
   }
   return out
+}
+
+// ─── Snippet extraction ──────────────────────────────────────────────────────
+
+const MAX_SNIPPET_CHARS = 500
+
+/** Strip string/template-literal contents so braces inside them don't confuse depth counting */
+function stripStrings(line) {
+  return line
+    .replace(/"(?:[^"\\]|\\.)*"/g, '""')
+    .replace(/'(?:[^'\\]|\\.)*'/g, "''")
+    .replace(/`(?:[^`\\]|\\.)*`/g, '``')
+}
+
+/** Grab a short snippet (1-3 lines) for simple declarations like ref(), reactive(), inject() */
+function extractSnippetSimple(lines, lineNum, contextAfter = 2) {
+  if (lineNum < 1 || lineNum > lines.length) return undefined
+  const start = lineNum - 1
+  const end = Math.min(lines.length, start + 1 + contextAfter)
+  const collected = []
+  for (let i = start; i < end; i++) {
+    collected.push(lines[i])
+    // Stop if line looks complete (ends with a non-opening token)
+    const trimmed = lines[i].trimEnd()
+    if (i > start && (trimmed === '' || trimmed.endsWith(','))) break
+    if (trimmed.endsWith(')') || trimmed.endsWith(');')) break
+  }
+  let snippet = collected.join('\n')
+  if (snippet.length > MAX_SNIPPET_CHARS) snippet = snippet.substring(0, MAX_SNIPPET_CHARS) + '\n// ... (truncated)'
+  return snippet
+}
+
+/** Grab a full block for items with bodies (functions, computeds, watches, hooks) using brace depth */
+function extractSnippetBraceAware(lines, lineNum, maxLines = 30) {
+  if (lineNum < 1 || lineNum > lines.length) return undefined
+  const start = lineNum - 1
+  let depth = 0, started = false
+  const collected = []
+  for (let i = start; i < Math.min(lines.length, start + maxLines); i++) {
+    collected.push(lines[i])
+    const clean = stripStrings(lines[i])
+    for (const ch of clean) {
+      if (ch === '{' || ch === '(') { depth++; started = true }
+      else if (ch === '}' || ch === ')') depth--
+    }
+    if (started && depth <= 0) break
+    // If no braces found after 3 lines, it's a single-expression — stop
+    if (i >= start + 2 && !started) break
+  }
+  let snippet = collected.join('\n')
+  if (snippet.length > MAX_SNIPPET_CHARS) snippet = snippet.substring(0, MAX_SNIPPET_CHARS) + '\n// ... (truncated)'
+  return snippet
+}
+
+/** Attach snippet text to every item in a node that has a line number */
+function attachSnippets(node, rawLines) {
+  const simple = ['refs', 'reactives', 'emitCalls', 'notifyListeners',
+                  'composableUsage', 'provides', 'injects', 'imports']
+  const braced = ['computeds', 'watches', 'watchEffects', 'lifecycleHooks',
+                  'functions', 'subscriptions', 'defineStores']
+
+  for (const key of simple) {
+    for (const item of (node[key] || [])) {
+      if (item.line) item.snippet = extractSnippetSimple(rawLines, item.line)
+    }
+  }
+  for (const key of braced) {
+    for (const item of (node[key] || [])) {
+      if (item.line) item.snippet = extractSnippetBraceAware(rawLines, item.line)
+    }
+  }
 }
 
 // ─── Vue SFC section splitter ─────────────────────────────────────────────────
@@ -646,6 +717,10 @@ function scanFile(filePath) {
   node.type = classifyByContent(node)
   node.reactivityScore = reactivityScore(node)
   node.orphanedCode = detectIntraFileOrphans(node, raw)
+
+  // Attach source snippets for visualizer code-peek feature
+  const rawLines = raw.split('\n')
+  attachSnippets(node, rawLines)
 
   // Stash raw template for cross-file prop detection (stripped before output)
   if (ext === '.vue') {

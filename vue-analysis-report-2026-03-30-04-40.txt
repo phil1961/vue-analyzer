@@ -1,0 +1,753 @@
+════════════════════════════════════════════════════════════════════════
+  VUE APP ANALYZER — ANALYSIS REPORT
+════════════════════════════════════════════════════════════════════════
+  Generated:  2026-03-30 04:40:27
+  Source:      src
+  Files:       31
+  Edges:       74
+
+
+════════════════════════════════════════════════════════════════════════
+  PROJECT SUMMARY
+════════════════════════════════════════════════════════════════════════
+
+  Total lines:                            3,679
+  Script lines:                           2,370
+  Template lines:                         1,031
+  Functions:                              58
+  Characters:                             121,505
+
+  Refs:                                   27
+  Computed:                               33
+  Watches:                                1
+  Lifecycle hooks:                        5
+  Subscriptions:                          0
+  Notify listeners:                       0
+
+
+════════════════════════════════════════════════════════════════════════
+  FILES BY TYPE
+════════════════════════════════════════════════════════════════════════
+
+  Component:                              14
+  Config:                                 10
+  Composable:                             4
+  Service:                                2
+  Main:                                   1
+  ────────────────────────────────────────────────────────────────────────
+  Total:                                  31
+
+
+════════════════════════════════════════════════════════════════════════
+  DEPENDENCY EDGES
+════════════════════════════════════════════════════════════════════════
+
+  import:                                 46
+  template-usage:                         14
+  composable-usage:                       14
+  ────────────────────────────────────────────────────────────────────────
+  Total:                                  74
+
+
+════════════════════════════════════════════════════════════════════════
+  FILE DETAILS
+════════════════════════════════════════════════════════════════════════
+
+  File                        Type          Score  Lines  Fns Refs Comp Watch  OC
+  ───────────────────────────────────────────────────────────────────────────────
+ !DashboardShell              component        19    274    1    3    6     0   -
+ !DataChart                   component        16    219    2    1    7     0   -
+ !RecordTable                 component        16    163    6    3    5     0   -
+ !FilterPanel                 component        14    376    7    1    0     1   -
+  App                         component        10    125    4    3    1     0   -
+  KpiCards                    component        10     91    1    0    5     0   -
+  useAuth                     composable       10     78    1    5    0     0   -
+  useConfig                   composable       10     67    3    1    4     0   -
+  useDashboardData            composable       10     56    1    5    0     0   -
+  DocsViewer                  component         8    240    5    2    1     0   -
+  PhraseBanner                component         6     39    0    0    3     0   -
+  ThemePicker                 component         6    156    3    2    0     0   -
+  NavBar                      component         4    339    3    0    0     0   -
+  ColumnStats                 component         2     96    1    0    1     0   -
+  useTheme                    composable        2     36    3    1    0     0   -
+  LoggedOut                   component         1     67    0    0    0     0   -
+  AccessDenied                component         0     79    0    0    0     0   -
+  system-customers            config            0     30    0    0    0     0   -
+  system-operations           config            0     32    0    0    0     0   -
+  system-sales                config            0     29    0    0    0     0   -
+  dashboard1Map               config            0     42    0    0    0     0   -
+  dashboard2Map               config            0     47    0    0    0     0   -
+  employeeMap                 config            0     44    0    0    0     0   -
+  dashboard3Map               config            0     45    0    0    0     0   -
+  projectMap                  config            0     45    0    0    0     0   -
+  DashboardWrapper            component         0     45    0    0    0     0   -
+  dataLoader                  service           0    294   10    0    0     0   -
+  fieldMapUtils               service           0     58    7    0    0     0   -
+  main                        main              0     20    0    0    0     0   -
+  siteConfig                  config            0     94    0    0    0     0   -
+  themes                      config            0    353    0    0    0     0   -
+
+  !! = high complexity (score >= 25)   ! = elevated (score >= 12)
+  OC = orphaned code items
+
+
+════════════════════════════════════════════════════════════════════════
+  PER-FILE BREAKDOWN
+════════════════════════════════════════════════════════════════════════
+
+  DashboardShell (component) [ELEVATED]
+  ─────────────────────────────────
+    Path:            src/DashboardShell.vue
+    Lines:           274  (script: 133, template: 128)
+    Score:           19
+    Functions:       1
+    Refs:            activeFilters, filtersCollapsed, selectedRow
+    Computed:        primaryDimension, selectionLabel, chartData, dynamicOptions, dateBounds, filteredData
+    Lifecycle:       onMounted
+    Props:           allData
+    Template comps:  FilterPanel, KpiCards, ColumnStats, DataChart, RecordTable
+    Template events: @click="fetchAll", @change="onFiltersChanged", @toggle-collapse="filtersCollapsed = !filtersCollapsed", @click="fetchAll", @update:selection="selectedRow = $event"
+    Imports:
+      { ref, computed, onMounted }  from 'vue'
+      FilterPanel  from './FilterPanel.vue'
+      KpiCards  from './KpiCards.vue'
+      ColumnStats  from './ColumnStats.vue'
+      DataChart  from './DataChart.vue'
+      RecordTable  from './RecordTable.vue'
+      Button  from 'primevue/button'
+    Functions:
+      onFiltersChanged()  L68
+    Connections (10 out, 2 in):
+      → FilterPanel  [import] FilterPanel
+      → KpiCards  [import] KpiCards
+      → ColumnStats  [import] ColumnStats
+      → DataChart  [import] DataChart
+      → RecordTable  [import] RecordTable
+      → FilterPanel  [template-usage] <FilterPanel>
+      → KpiCards  [template-usage] <KpiCards>
+      → ColumnStats  [template-usage] <ColumnStats>
+      → DataChart  [template-usage] <DataChart>
+      → RecordTable  [template-usage] <RecordTable>
+      ← DashboardWrapper  [import] DashboardShell
+      ← DashboardWrapper  [template-usage] <DashboardShell>
+
+  DataChart (component) [ELEVATED]
+  ────────────────────────────
+    Path:            src/DataChart.vue
+    Lines:           219  (script: 185, template: 27)
+    Score:           16
+    Functions:       2
+    Refs:            bucket
+    Computed:        dateSource, seriesSource, colors, bucketLabel, chartData, chartFont, chartOptions
+    Props:           data
+    Composables:     useConfig()
+    Template comps:  Chart
+    Template events: @click="bucket = opt.value"
+    Imports:
+      { computed, ref }  from 'vue'
+      Chart  from 'primevue/chart'
+      { useConfig }  from './useConfig.js'
+    Functions:
+      label()  L20
+      bucketKey()  L51
+    Connections (2 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → useConfig  [composable-usage] useConfig()
+      ← DashboardShell  [import] DataChart
+      ← DashboardShell  [template-usage] <DataChart>
+
+  RecordTable (component) [ELEVATED]
+  ──────────────────────────────
+    Path:            src/RecordTable.vue
+    Lines:           163  (script: 85, template: 60)
+    Score:           16
+    Functions:       6
+    Refs:            tableFilters, dt, multiSortMeta
+    Computed:        globalFilterFields, totalKey, totalSource, visibleMeasureFields, columnTotals
+    Props:           data
+    Composables:     useConfig()
+    Template comps:  InputText, DataTable, Column
+    v-models:        tableFilters.global.value, tableFilters, multiSortMeta
+    Template events: @click="emit(", @click="clearSort", @click="dt.exportCSV()", @row-select="onRowSelect", @row-unselect="onRowUnselect"
+    Imports:
+      { computed, ref }  from 'vue'
+      { FilterMatchMode }  from '@primevue/core/api'
+      DataTable  from 'primevue/datatable'
+      Column  from 'primevue/column'
+      InputText  from 'primevue/inputtext'
+      Button  from 'primevue/button'
+      { useConfig }  from './useConfig.js'
+    Functions:
+      label()  L30
+      src()  L35
+      clearSort()  L45
+      onRowSelect()  L49
+      onRowUnselect()  L53
+      isMeasureOrTotal()  L77
+    Connections (2 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → useConfig  [composable-usage] useConfig()
+      ← DashboardShell  [import] RecordTable
+      ← DashboardShell  [template-usage] <RecordTable>
+
+  FilterPanel (component) [ELEVATED]
+  ──────────────────────────────
+    Path:            src/FilterPanel.vue
+    Lines:           376  (script: 135, template: 119)
+    Score:           14
+    Functions:       7
+    Refs:            activeQuickSelect
+    Reactives:       filters
+    Watches:         → filters
+    Props:           filterableFields
+    Emits defined:   change, toggle-collapse
+    Emit calls:      change, change, change, change, change, change, toggle-collapse
+    Template comps:  DatePicker
+    v-models:        filters[`${f.key}From`], filters[`${f.key}To`]
+    Template events: @click="emit(", @click="quickSelect(f, qs.days)", @date-select="activeQuickSelect[f.key] = null", @date-select="activeQuickSelect[f.key] = null"
+    Imports:
+      { reactive, ref, watch }  from 'vue'
+      DatePicker  from 'primevue/datepicker'
+      ListBox  from 'primevue/listbox'
+      Button  from 'primevue/button'
+    Functions:
+      buildFilters()  L23
+      quickSelect()  L68
+      onFilterChange()  L78
+      clearFilters()  L82
+      clearField()  L103
+      isFieldDirty()  L122
+      getOptions()  L138
+    Connections (0 out, 2 in):
+      ← DashboardShell  [import] FilterPanel
+      ← DashboardShell  [template-usage] <FilterPanel>
+
+  App (component)
+  ──────────────────────
+    Path:            src/App.vue
+    Lines:           125  (script: 53, template: 65)
+    Score:           10
+    Functions:       4
+    Refs:            currentView, currentDashboard, currentDoc
+    Computed:        activeConfig
+    Lifecycle:       onMounted, onMounted
+    Composables:     useConfig(), useTheme(), useAuth()
+    Template comps:  PhraseBanner, LoggedOut, AccessDenied, NavBar, DocsViewer, DashboardWrapper
+    Template events: @login="verify", @switch="switchDashboard", @go-docs="goToDocs()", @logout="logout", @system-switch="onSystemSwitch", @go-dashboard="goToDashboard", @go-doc="goToDocs"
+    Imports:
+      { ref, computed, onMounted }  from 'vue'
+      NavBar  from './NavBar.vue'
+      DocsViewer  from './DocsViewer.vue'
+      DashboardWrapper  from './DashboardWrapper.vue'
+      AccessDenied  from './AccessDenied.vue'
+      LoggedOut  from './LoggedOut.vue'
+      PhraseBanner  from './PhraseBanner.vue'
+      { useAuth }  from './useAuth.js'
+      { useTheme }  from './useTheme.js'
+      { useConfig }  from './useConfig.js'
+      { docs }  from './siteConfig.js'
+    Functions:
+      switchDashboard()  L36
+      goToDocs()  L41
+      goToDashboard()  L46
+      onSystemSwitch()  L50
+    Connections (19 out, 1 in):
+      → NavBar  [import] NavBar
+      → DocsViewer  [import] DocsViewer
+      → DashboardWrapper  [import] DashboardWrapper
+      → AccessDenied  [import] AccessDenied
+      → LoggedOut  [import] LoggedOut
+      → PhraseBanner  [import] PhraseBanner
+      → useAuth  [import] { useAuth }
+      → useTheme  [import] { useTheme }
+      → useConfig  [import] { useConfig }
+      → siteConfig  [import] { docs }
+      → PhraseBanner  [template-usage] <PhraseBanner>
+      → LoggedOut  [template-usage] <LoggedOut>
+      → AccessDenied  [template-usage] <AccessDenied>
+      → NavBar  [template-usage] <NavBar>
+      → DocsViewer  [template-usage] <DocsViewer>
+      → DashboardWrapper  [template-usage] <DashboardWrapper>
+      → useConfig  [composable-usage] useConfig()
+      → useTheme  [composable-usage] useTheme()
+      → useAuth  [composable-usage] useAuth()
+      ← main  [import] App
+
+  KpiCards (component)
+  ───────────────────────────
+    Path:            src/KpiCards.vue
+    Lines:           91  (script: 59, template: 25)
+    Score:           10
+    Functions:       1
+    Computed:        totalSource, totalRecords, totalMeasures, avgPerRecord, topMeasure
+    Props:           data
+    Imports:
+      { computed }  from 'vue'
+    Functions:
+      label()  L31
+    Connections (0 out, 2 in):
+      ← DashboardShell  [import] KpiCards
+      ← DashboardShell  [template-usage] <KpiCards>
+
+  useAuth (composable)
+  ───────────────────────────
+    Path:            src/useAuth.js
+    Lines:           78  (script: 78, template: 0)
+    Score:           10
+    Functions:       1
+    Refs:            user, denied, loggedOut, checking, denyReason
+    Composables:     useAuth(), useConfig()
+    Imports:
+      { ref }  from 'vue'
+      { useConfig }  from './useConfig.js'
+    Functions:
+      useAuth()  L14
+    Connections (2 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → useConfig  [composable-usage] useConfig()
+      ← App  [import] { useAuth }
+      ← App  [composable-usage] useAuth()
+
+  useConfig (composable)
+  ─────────────────────────────
+    Path:            src/useConfig.js
+    Lines:           67  (script: 67, template: 0)
+    Score:           10
+    Functions:       3
+    Refs:            activeSystemKey
+    Computed:        activeSystem, config, dashboards, systems
+    Composables:     useConfig()
+    Imports:
+      { ref, computed }  from 'vue'
+    Functions:
+      mergeConfig()  L28
+      initConfig()  L41
+      useConfig()  L49
+    Connections (0 out, 19 in):
+      ← AccessDenied  [import] { useConfig }
+      ← AccessDenied  [composable-usage] useConfig()
+      ← App  [import] { useConfig }
+      ← App  [composable-usage] useConfig()
+      ← DataChart  [import] { useConfig }
+      ← DataChart  [composable-usage] useConfig()
+      ← LoggedOut  [import] { useConfig }
+      ← LoggedOut  [composable-usage] useConfig()
+      ← main  [import] { initConfig }
+      ← NavBar  [import] { useConfig }
+      ← NavBar  [composable-usage] useConfig()
+      ← PhraseBanner  [import] { useConfig }
+      ← PhraseBanner  [composable-usage] useConfig()
+      ← RecordTable  [import] { useConfig }
+      ← RecordTable  [composable-usage] useConfig()
+      ← useAuth  [import] { useConfig }
+      ← useAuth  [composable-usage] useConfig()
+      ← useTheme  [import] { useConfig }
+      ← useTheme  [composable-usage] useConfig()
+
+  useDashboardData (composable)
+  ────────────────────────────────────
+    Path:            src/useDashboardData.js
+    Lines:           56  (script: 56, template: 0)
+    Score:           10
+    Functions:       1
+    Refs:            allData, loading, error, dataSource, cachedAt
+    Composables:     useDashboardData()
+    Imports:
+      { ref }  from 'vue'
+      { loadData }  from './dataLoader.js'
+    Functions:
+      useDashboardData()  L12
+    Connections (1 out, 2 in):
+      → dataLoader  [import] { loadData }
+      ← DashboardWrapper  [import] { useDashboardData }
+      ← DashboardWrapper  [composable-usage] useDashboardData()
+
+  DocsViewer (component)
+  ─────────────────────────────
+    Path:            src/DocsViewer.vue
+    Lines:           240  (script: 165, template: 44)
+    Score:           8
+    Functions:       5
+    Refs:            content, error
+    Computed:        loaders
+    Props:           doc
+    Emits defined:   go-dashboard, go-doc
+    Emit calls:      go-doc, go-dashboard
+    Imports:
+      { ref, computed, watch }  from 'vue'
+    Functions:
+      renderMarkdown()  L26
+      inline()  L129
+      renderTable()  L137
+      escapeHtml()  L148
+      async loadDoc()  L157
+    Connections (0 out, 2 in):
+      ← App  [import] DocsViewer
+      ← App  [template-usage] <DocsViewer>
+
+  PhraseBanner (component)
+  ───────────────────────────────
+    Path:            src/PhraseBanner.vue
+    Lines:           39  (script: 23, template: 3)
+    Score:           6
+    Functions:       0
+    Computed:        cfg, visible, style
+    Composables:     useConfig()
+    Imports:
+      { computed }  from 'vue'
+      { useConfig }  from './useConfig.js'
+    Connections (2 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → useConfig  [composable-usage] useConfig()
+      ← App  [import] PhraseBanner
+      ← App  [template-usage] <PhraseBanner>
+
+  ThemePicker (component)
+  ──────────────────────────────
+    Path:            src/ThemePicker.vue
+    Lines:           156  (script: 40, template: 104)
+    Score:           6
+    Functions:       3
+    Refs:            open, pickerRef
+    Lifecycle:       onMounted, onBeforeUnmount
+    Props:           mode
+    Composables:     useTheme()
+    Template events: @mouseenter="$event.target.style.color = ", @mouseleave="$event.target.style.color = ", @click="open = !open", @mouseenter="name !== currentTheme ? $event.target.style.background = ", @mouseleave="name !== currentTheme ? $event.target.style.background = ", @click="pick(name)", @change="applyTheme($event.target.value)"
+    Imports:
+      { ref, onMounted, onBeforeUnmount }  from 'vue'
+      { useTheme }  from './useTheme.js'
+    Functions:
+      meta()  L34
+      pick()  L38
+      handleClickOutside()  L43
+    Connections (2 out, 4 in):
+      → useTheme  [import] { useTheme }
+      → useTheme  [composable-usage] useTheme()
+      ← AccessDenied  [import] ThemePicker
+      ← AccessDenied  [template-usage] <ThemePicker>
+      ← LoggedOut  [import] ThemePicker
+      ← LoggedOut  [template-usage] <ThemePicker>
+
+  NavBar (component)
+  ─────────────────────────
+    Path:            src/NavBar.vue
+    Lines:           339  (script: 39, template: 284)
+    Score:           4
+    Functions:       3
+    Props:           dashboards, docs
+    Emits defined:   switch, go-docs, logout, system-switch
+    Emit calls:      system-switch, switch, go-docs, logout
+    Composables:     useConfig(), useTheme()
+    Template events: @mouseenter="$event.target.style.borderColor = ", @mouseleave="$event.target.style.borderColor = ", @mouseenter="sys.key !== activeSystemKey ? $event.target.style.background = ", @mouseleave="sys.key !== activeSystemKey ? $event.target.style.background = ", @click="onSystemChange(sys.key)", @click="emit(", @click="emit(", @mouseenter="name !== currentTheme ? $event.target.style.background = ", @mouseleave="name !== currentTheme ? $event.target.style.background = ", @click="applyTheme(name)", @mouseenter="$event.target.style.background = ", @mouseleave="$event.target.style.background = ", @click="emit("
+    Imports:
+      { useConfig }  from './useConfig.js'
+      { useTheme }  from './useTheme.js'
+    Functions:
+      isActiveTab()  L23
+      onSystemChange()  L27
+      meta()  L42
+    Connections (4 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → useTheme  [import] { useTheme }
+      → useConfig  [composable-usage] useConfig()
+      → useTheme  [composable-usage] useTheme()
+      ← App  [import] NavBar
+      ← App  [template-usage] <NavBar>
+
+  ColumnStats (component)
+  ──────────────────────────────
+    Path:            src/ColumnStats.vue
+    Lines:           96  (script: 50, template: 35)
+    Score:           2
+    Functions:       1
+    Computed:        stats
+    Props:           data
+    Imports:
+      { computed }  from 'vue'
+    Functions:
+      avg()  L56
+    Connections (0 out, 2 in):
+      ← DashboardShell  [import] ColumnStats
+      ← DashboardShell  [template-usage] <ColumnStats>
+
+  useTheme (composable)
+  ────────────────────────────
+    Path:            src/useTheme.js
+    Lines:           36  (script: 36, template: 0)
+    Score:           2
+    Functions:       3
+    Refs:            currentTheme
+    Composables:     useConfig(), useTheme()
+    Imports:
+      { ref }  from 'vue'
+      * as themes  from './themes.js'
+      { useConfig }  from './useConfig.js'
+    Functions:
+      applyTheme()  L17
+      init()  L28
+      useTheme()  L33
+    Connections (3 out, 6 in):
+      → themes  [import] * as themes
+      → useConfig  [import] { useConfig }
+      → useConfig  [composable-usage] useConfig()
+      ← App  [import] { useTheme }
+      ← App  [composable-usage] useTheme()
+      ← NavBar  [import] { useTheme }
+      ← NavBar  [composable-usage] useTheme()
+      ← ThemePicker  [import] { useTheme }
+      ← ThemePicker  [composable-usage] useTheme()
+
+  LoggedOut (component)
+  ────────────────────────────
+    Path:            src/LoggedOut.vue
+    Lines:           67  (script: 8, template: 52)
+    Score:           1
+    Functions:       0
+    Emits defined:   login
+    Emit calls:      login
+    Composables:     useConfig()
+    Template comps:  ThemePicker
+    Template events: @mouseenter="$event.target.style.opacity = ", @mouseleave="$event.target.style.opacity = ", @click="emit("
+    Imports:
+      { useConfig }  from './useConfig.js'
+      ThemePicker  from './ThemePicker.vue'
+    Connections (4 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → ThemePicker  [import] ThemePicker
+      → ThemePicker  [template-usage] <ThemePicker>
+      → useConfig  [composable-usage] useConfig()
+      ← App  [import] LoggedOut
+      ← App  [template-usage] <LoggedOut>
+
+  AccessDenied (component)
+  ───────────────────────────────
+    Path:            src/AccessDenied.vue
+    Lines:           79  (script: 10, template: 62)
+    Score:           0
+    Functions:       0
+    Props:           reason
+    Composables:     useConfig()
+    Template comps:  ThemePicker
+    Imports:
+      { useConfig }  from './useConfig.js'
+      ThemePicker  from './ThemePicker.vue'
+    Connections (4 out, 2 in):
+      → useConfig  [import] { useConfig }
+      → ThemePicker  [import] ThemePicker
+      → ThemePicker  [template-usage] <ThemePicker>
+      → useConfig  [composable-usage] useConfig()
+      ← App  [import] AccessDenied
+      ← App  [template-usage] <AccessDenied>
+
+  system-customers (config)
+  ────────────────────────────────
+    Path:            src/configs/system-customers.js
+    Lines:           30  (script: 30, template: 0)
+    Score:           0
+    Functions:       0
+    Imports:
+      * as helpdesk  from '../dashboards/helpdesk/dashboard2Map.js'
+      * as inventory  from '../dashboards/inventory/dashboard3Map.js'
+      * as projects  from '../dashboards/projects/projectMap.js'
+    Connections (3 out, 1 in):
+      → dashboard2Map  [import] * as helpdesk
+      → dashboard3Map  [import] * as inventory
+      → projectMap  [import] * as projects
+      ← siteConfig  [import] systemCustomers
+
+  system-operations (config)
+  ─────────────────────────────────
+    Path:            src/configs/system-operations.js
+    Lines:           32  (script: 32, template: 0)
+    Score:           0
+    Functions:       0
+    Imports:
+      * as inventory  from '../dashboards/inventory/dashboard3Map.js'
+      * as employees  from '../dashboards/hr/employeeMap.js'
+      * as projects  from '../dashboards/projects/projectMap.js'
+    Connections (3 out, 1 in):
+      → dashboard3Map  [import] * as inventory
+      → employeeMap  [import] * as employees
+      → projectMap  [import] * as projects
+      ← siteConfig  [import] systemOperations
+
+  system-sales (config)
+  ────────────────────────────
+    Path:            src/configs/system-sales.js
+    Lines:           29  (script: 29, template: 0)
+    Score:           0
+    Functions:       0
+    Imports:
+      * as customers  from '../dashboards/customers/dashboard1Map.js'
+      * as employees  from '../dashboards/hr/employeeMap.js'
+    Connections (2 out, 1 in):
+      → dashboard1Map  [import] * as customers
+      → employeeMap  [import] * as employees
+      ← siteConfig  [import] systemSales
+
+  dashboard1Map (config)
+  ─────────────────────────────
+    Path:            src/dashboards/customers/dashboard1Map.js
+    Lines:           42  (script: 42, template: 0)
+    Score:           0
+    Functions:       0
+    Connections (0 out, 1 in):
+      ← system-sales  [import] * as customers
+
+  dashboard2Map (config)
+  ─────────────────────────────
+    Path:            src/dashboards/helpdesk/dashboard2Map.js
+    Lines:           47  (script: 47, template: 0)
+    Score:           0
+    Functions:       0
+    Connections (0 out, 1 in):
+      ← system-customers  [import] * as helpdesk
+
+  employeeMap (config)
+  ───────────────────────────
+    Path:            src/dashboards/hr/employeeMap.js
+    Lines:           44  (script: 44, template: 0)
+    Score:           0
+    Functions:       0
+    Connections (0 out, 2 in):
+      ← system-operations  [import] * as employees
+      ← system-sales  [import] * as employees
+
+  dashboard3Map (config)
+  ─────────────────────────────
+    Path:            src/dashboards/inventory/dashboard3Map.js
+    Lines:           45  (script: 45, template: 0)
+    Score:           0
+    Functions:       0
+    Connections (0 out, 2 in):
+      ← system-customers  [import] * as inventory
+      ← system-operations  [import] * as inventory
+
+  projectMap (config)
+  ──────────────────────────
+    Path:            src/dashboards/projects/projectMap.js
+    Lines:           45  (script: 45, template: 0)
+    Score:           0
+    Functions:       0
+    Connections (0 out, 2 in):
+      ← system-customers  [import] * as projects
+      ← system-operations  [import] * as projects
+
+  DashboardWrapper (component)
+  ───────────────────────────────────
+    Path:            src/DashboardWrapper.vue
+    Lines:           45  (script: 15, template: 23)
+    Score:           0
+    Functions:       0
+    Props:           config
+    Composables:     useDashboardData()
+    Template comps:  DashboardShell
+    Imports:
+      DashboardShell  from './DashboardShell.vue'
+      { useDashboardData }  from './useDashboardData.js'
+      { resolveFieldMap, measureFields, tableFields, filterableFields }  from './fieldMapUtils.js'
+    Connections (5 out, 2 in):
+      → DashboardShell  [import] DashboardShell
+      → useDashboardData  [import] { useDashboardData }
+      → fieldMapUtils  [import] { resolveFieldMap, measureFields, tableFields, filterableFie
+      → DashboardShell  [template-usage] <DashboardShell>
+      → useDashboardData  [composable-usage] useDashboardData()
+      ← App  [import] DashboardWrapper
+      ← App  [template-usage] <DashboardWrapper>
+
+  dataLoader (service)
+  ───────────────────────────
+    Path:            src/dataLoader.js
+    Lines:           294  (script: 294, template: 0)
+    Score:           0
+    Functions:       10
+    Functions:
+      parseCsv()  L16
+      splitRow()  L65
+      autoType()  L96
+      lowercaseKeys()  L107
+      ensureIds()  L119
+      toIsoDate()  L147
+      pad()  L202
+      normalizeDates()  L212
+      ensureTotals()  L237
+      async loadData()  L271
+    Connections (0 out, 1 in):
+      ← useDashboardData  [import] { loadData }
+
+  fieldMapUtils (service)
+  ──────────────────────────────
+    Path:            src/fieldMapUtils.js
+    Lines:           58  (script: 58, template: 0)
+    Score:           0
+    Functions:       7
+    Functions:
+      titleCase()  L10
+      resolveFieldMap()  L18
+      label()  L36
+      measureFields()  L40
+      tableFields()  L44
+      filterableFields()  L48
+      fieldByRole()  L54
+    Connections (0 out, 1 in):
+      ← DashboardWrapper  [import] { resolveFieldMap, measureFields, tableFields, filterableFie
+
+  main (main)
+  ──────────────────
+    Path:            src/main.js
+    Lines:           20  (script: 20, template: 0)
+    Score:           0
+    Functions:       0
+    Imports:
+      { createApp }  from 'vue'
+      App  from './App.vue'
+      PrimeVue  from 'primevue/config'
+      Aura  from '@primevue/themes/aura'
+      { siteConfig }  from './siteConfig.js'
+      { initConfig }  from './useConfig.js'
+    Connections (3 out, 0 in):
+      → App  [import] App
+      → siteConfig  [import] { siteConfig }
+      → useConfig  [import] { initConfig }
+
+  siteConfig (config)
+  ──────────────────────────
+    Path:            src/siteConfig.js
+    Lines:           94  (script: 94, template: 0)
+    Score:           0
+    Functions:       0
+    Imports:
+      * as docsConfig  from '../docs/config.js'
+      systemCustomers  from './configs/system-customers.js'
+      systemSales  from './configs/system-sales.js'
+      systemOperations  from './configs/system-operations.js'
+    Connections (3 out, 2 in):
+      → system-customers  [import] systemCustomers
+      → system-sales  [import] systemSales
+      → system-operations  [import] systemOperations
+      ← App  [import] { docs }
+      ← main  [import] { siteConfig }
+
+  themes (config)
+  ──────────────────────
+    Path:            src/themes.js
+    Lines:           353  (script: 353, template: 0)
+    Score:           0
+    Functions:       0
+    Connections (0 out, 1 in):
+      ← useTheme  [import] * as themes
+
+
+════════════════════════════════════════════════════════════════════════
+  HIGHLY CONNECTED FILES
+════════════════════════════════════════════════════════════════════════
+
+  App                            out=19  in=1  total=20
+  useConfig                      out=0  in=19  total=19
+  DashboardShell                 out=10  in=2  total=12
+  useTheme                       out=3  in=6  total=9
+  DashboardWrapper               out=5  in=2  total=7
+
+════════════════════════════════════════════════════════════════════════
+  End of report
+════════════════════════════════════════════════════════════════════════

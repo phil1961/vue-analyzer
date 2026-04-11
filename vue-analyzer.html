@@ -1,7 +1,7 @@
 <!--
   File: vue-analyzer.html
-  App Version: 1.0.0 | File Version: 1.6.0
-  Last Modified: 2026-03-29
+  App Version: 1.0.0 | File Version: 1.7.0
+  Last Modified: 2026-04-11
 -->
 <!DOCTYPE html>
 <html lang="en">
@@ -153,7 +153,7 @@ html,body { width:100%; height:100%; background:var(--bg); color:var(--text);
 .fp-close { cursor:pointer; color:var(--muted); font-size:16px;
   line-height:1; padding:1px 3px; flex-shrink:0 }
 .fp-close:hover { color:var(--text) }
-.fp-body { padding:9px 11px; overflow-y:auto; max-height:320px; font-size:11px }
+.fp-body { padding:9px 11px; overflow-y:auto; max-height:60vh; font-size:11px }
 .fp-score { color:var(--muted); margin-bottom:7px }
 .fp-sec { margin-top:6px }
 .fp-stit { font-size:9px; text-transform:uppercase; letter-spacing:.05em;
@@ -161,6 +161,18 @@ html,body { width:100%; height:100%; background:var(--bg); color:var(--text);
 .fp-pill { display:inline-block; padding:1px 5px; background:var(--card);
   border-radius:3px; font-size:10px; margin:1px 2px 1px 0; color:var(--text) }
 .fp-pill .ln { color:var(--muted); font-size:9px }
+.fp-pill-wrap { display:block; margin:1px 0 }
+.fp-pill-clickable { cursor:pointer; border-left:2px solid var(--accent) }
+.fp-pill-clickable:hover { background:#262c36 }
+.snip-toggle { font-size:8px; color:var(--muted); display:inline-block; width:10px; text-align:center }
+.fp-snippet {
+  display:block; margin:2px 0 6px 0; padding:6px 8px;
+  background:#0d1117; border:1px solid var(--border); border-radius:4px;
+  font-family:'Cascadia Code','Fira Code','Consolas',monospace;
+  font-size:10px; line-height:1.4; color:#c9d1d9;
+  white-space:pre; overflow-x:auto; max-height:200px; overflow-y:auto;
+  user-select:text;
+}
 
 /* right-corner info trigger glow */
 .info-corner-active { fill:#ffffff30 !important }
@@ -2195,8 +2207,20 @@ function zoomCenter(d) {
 // ═══════════════════════════════════════════════════
 
 let fpZTop = 260
+const _snippetMap = new Map()
+let _snippetId = 0
 
-function fpPill(name, ln, extra) {
+function fpPill(name, ln, extra, snippet) {
+  const hasSnip = snippet && snippet.length > 0
+  if (hasSnip) {
+    const sid = ++_snippetId
+    _snippetMap.set(sid, snippet)
+    return `<div class="fp-pill-wrap"><span class="fp-pill fp-pill-clickable" data-snippet-id="${sid}">`
+      + `<span class="snip-toggle">&#9656;</span>${esc(name)}`
+      + (extra ? ` <span class="ln">${esc(extra)}</span>` : '')
+      + (ln    ? `<span class="ln"> L${ln}</span>`        : '')
+      + `</span></div>`
+  }
   return `<span class="fp-pill">${esc(name)}`
     + (extra ? ` <span class="ln">${esc(extra)}</span>` : '')
     + (ln    ? `<span class="ln"> L${ln}</span>`        : '')
@@ -2212,21 +2236,21 @@ function fpSec(title, items) {
 function buildFPContent(n) {
   const score = n.reactivityScore ?? 0
   const icon  = score>=25?'🔴':score>=12?'🟠':'🟢'
-  const refs   = (n.refs         ||[]).map(r=>fpPill(r.name, r.line, r.initialValue?.slice(0,18)?`= ${r.initialValue.slice(0,18)}`:''))
-  const rcts   = (n.reactives    ||[]).map(r=>fpPill(r.name, r.line))
-  const comps  = (n.computeds    ||[]).map(c=>fpPill(c.name, c.line))
+  const refs   = (n.refs         ||[]).map(r=>fpPill(r.name, r.line, r.initialValue?.slice(0,18)?`= ${r.initialValue.slice(0,18)}`:'', r.snippet))
+  const rcts   = (n.reactives    ||[]).map(r=>fpPill(r.name, r.line, null, r.snippet))
+  const comps  = (n.computeds    ||[]).map(c=>fpPill(c.name, c.line, null, c.snippet))
   const watches= [
-    ...(n.watches     ||[]).map(w=>fpPill(`→ ${w.targets.join(', ')}`, w.line)),
-    ...(n.watchEffects||[]).map(w=>fpPill('watchEffect', w.line)),
+    ...(n.watches     ||[]).map(w=>fpPill(`→ ${w.targets.join(', ')}`, w.line, null, w.snippet)),
+    ...(n.watchEffects||[]).map(w=>fpPill('watchEffect', w.line, null, w.snippet)),
   ]
-  const hooks  = (n.lifecycleHooks||[]).map(h=>fpPill(h.hook+(h.isAsync?' async':''), h.line))
-  const emits  = (n.emitCalls    ||[]).map(e=>fpPill(`emit('${e.event}')`, e.line))
+  const hooks  = (n.lifecycleHooks||[]).map(h=>fpPill(h.hook+(h.isAsync?' async':''), h.line, null, h.snippet))
+  const emits  = (n.emitCalls    ||[]).map(e=>fpPill(`emit('${e.event}')`, e.line, null, e.snippet))
   const pubsub = [
-    ...(n.subscriptions  ||[]).map(s=>`<span class="fp-pill">📡 subscribe L${s.line}</span>`),
-    ...(n.notifyListeners||[]).map(s=>`<span class="fp-pill">📢 notify L${s.line}</span>`),
+    ...(n.subscriptions  ||[]).map(s=>fpPill('📡 subscribe', s.line, null, s.snippet)),
+    ...(n.notifyListeners||[]).map(s=>fpPill('📢 notify', s.line, null, s.snippet)),
   ]
-  const funcs  = (n.functions||[]).slice(0,8).map(f=>fpPill(f.name+(f.isAsync?' async':''), f.line))
-  const imports= (n.imports  ||[]).slice(0,6).map(i=>fpPill(i.what, null, `from ${i.from}`))
+  const funcs  = (n.functions||[]).slice(0,8).map(f=>fpPill(f.name+(f.isAsync?' async':''), f.line, null, f.snippet))
+  const imports= (n.imports  ||[]).slice(0,6).map(i=>fpPill(i.what, i.line, `from ${i.from}`, i.snippet))
 
   return `<div class="fp-score">${icon} score <strong>${score}</strong></div>`
     + `<div class="fp-score" style="font-size:10px;margin-top:-3px;word-break:break-all;margin-bottom:6px">${esc(n.path)}</div>`
@@ -2325,6 +2349,28 @@ function openFloatingPanel(dataNode, simNode) {
 
   // Bring to front on any click
   el.addEventListener('mousedown', ()=>{ el.style.zIndex = ++fpZTop })
+
+  // Click-to-expand code snippets
+  el.querySelector('.fp-body').addEventListener('click', ev=>{
+    const pill = ev.target.closest('.fp-pill-clickable')
+    if (!pill) return
+    ev.stopPropagation()
+    const sid = Number(pill.dataset.snippetId)
+    const snippet = _snippetMap.get(sid)
+    if (!snippet) return
+    const wrap2 = pill.closest('.fp-pill-wrap')
+    const existing = wrap2.querySelector('.fp-snippet')
+    if (existing) {
+      existing.remove()
+      pill.querySelector('.snip-toggle').innerHTML = '&#9656;'
+      return
+    }
+    const pre = document.createElement('pre')
+    pre.className = 'fp-snippet'
+    pre.textContent = snippet
+    wrap2.appendChild(pre)
+    pill.querySelector('.snip-toggle').innerHTML = '&#9662;'
+  })
 
   wrap.appendChild(el)
   floatingPanels.set(dataNode.id, el)
